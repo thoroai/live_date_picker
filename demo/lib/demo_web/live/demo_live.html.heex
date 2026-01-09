@@ -1,0 +1,61 @@
+<div class="p-6 space-y-4">
+  <h1 class="text-bold text-4xl">Date Picker Demo</h1>
+  <div class="flex flex-row space-x-4">
+    <button class="btn btn-primary" phx-click="change-style">{@style}</button>
+    <.theme_toggle />
+  </div>
+  <.form
+    id="pick-date"
+    class="bg-inherit"
+    for={@form}
+    phx-change="update-date"
+  >
+    <div class="grid auto-cols-max gap-4 bg-inherit">
+      <div class="bg-inherit">
+        <h4>Single Date Picker</h4>
+        <LiveDatePicker.date_picker
+          id="date-picker"
+          type="date"
+          style={@style}
+          date_field={@form[:date]}
+        />
+        <button
+          type="button"
+          class="px-1.5 py-0.5 dark:text-white rounded-lg border border-gray-600"
+          phx-click="set-preset-date"
+        >
+          Set Preset Date
+        </button>
+      </div>
+      <div>
+        <h4>Date Range Picker</h4>
+        <LiveDatePicker.date_picker
+          id="date-range-picker"
+          type="date"
+          style={@style}
+          date_field={@form[:start_date]}
+          end_date_field={@form[:end_date]}
+        />
+      </div>
+      <div>
+        <h4>Single DateTime Picker</h4>
+        <LiveDatePicker.date_picker
+          id="date-time-picker"
+          type="datetime"
+          style={@style}
+          date_field={@form[:datetime]}
+        />
+      </div>
+      <div>
+        <h4>DateTime Range Picker</h4>
+        <LiveDatePicker.date_picker
+          id="date-time-range-picker"
+          type="datetime"
+          style={@style}
+          date_field={@form[:start_datetime]}
+          end_date_field={@form[:end_datetime]}
+        />
+      </div>
+    </div>
+  </.form>
+</div>

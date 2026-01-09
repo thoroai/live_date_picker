@@ -1,0 +1,8 @@
+node_modules
+es
+theme
+
+../deps
+../demo
+../_build
+../.elixir_ls

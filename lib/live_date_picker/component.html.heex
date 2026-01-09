@@ -1,0 +1,211 @@
+<div id={@id} class={class(:container, @style, @container_class)} phx-hook="Calendar">
+  <div
+    id={"#{@id}-inputs"}
+    class={class(:inputs_container, @style, @inputs_container_class)}
+  >
+    <!-- Form inputs -->
+    <input id={@date_field.id} type="hidden" name={@date_field.name} value={@date_field_value} />
+    <input
+      id={"#{@date_field.id}-input"}
+      class={class(:date_input, @style, @date_input_class)}
+      type="text"
+      placeholder={@date_placeholder || gettext("Enter Date")}
+      value={@date_field_input && @format_input.(@date_field_input)}
+      readonly
+    />
+    <%= if not is_nil(@end_date_field) do %>
+      <div class={class(:date_to, @style, @date_to_class)}>
+        <span>
+          {gettext("to")}
+        </span>
+      </div>
+      <input
+        id={@end_date_field.id}
+        type="hidden"
+        name={@end_date_field.name}
+        value={@end_date_field_value}
+      />
+      <input
+        :if={not is_nil(@end_date_field)}
+        id={"#{@end_date_field.id}-input"}
+        class={class(:end_date_input, @style, @end_date_input_class)}
+        type="text"
+        placeholder={@end_date_placeholder || gettext("Enter Date")}
+        value={@end_date_field_input && @format_input.(@end_date_field_input)}
+        readonly
+      />
+    <% end %>
+    <ExFloatingUI.dropdown
+      id={"#{@id}-calendar-select"}
+      target={"##{@id}-inputs"}
+      config={
+        ExFloatingUI.Configuration.dropdown()
+        |> Map.put(:alignment, :start)
+        |> ExFloatingUI.update_middleware(:offset, %{main_axis: 5})
+      }
+      triggers={[%ExFloatingUI.Trigger{trigger: "##{@id}-inputs", events: [clickaway: :hide]}]}
+      button_id={"#{@id}-show-calendar"}
+      root_class={class(:calendar_button_container, @style, @calendar_button_container_class)}
+      wrapper_class={class(:outer_picker_container, @style, @outer_picker_container_class)}
+      persist
+    >
+      <:menu_button :let={button_attrs}>
+        <ExFloatingUI.dropdown_button
+          id={button_attrs.id}
+          menu={button_attrs.menu}
+          class={class(:calendar_button, @style, @calendar_button_class)}
+        >
+          <span class="hero-calendar-days size-5" />
+        </ExFloatingUI.dropdown_button>
+      </:menu_button>
+      <!-- Calendar Start -->
+      <div class={[
+        "grid grid-cols-[repeat(2,max-content)] grid-rows-[fit-content(0)] overflow-hidden",
+        class(:inner_picker_container, @style, @inner_picker_container_class)
+      ]}>
+        <!-- Date Picker -->
+        <div
+          id={"#{@id}-date-select"}
+          class={class(:calendar_container, @style, @calendar_container_class)}
+        >
+          <div class="flex">
+            <div class={["grid grid-cols-7", class(:calendar, @style, @calendar_class)]}>
+              <div class="aspect-square flex items-center justify-center">
+                <button
+                  type="button"
+                  class="size-full cursor-pointer rounded-full hover:opacity-50 active:opacity-30"
+                  phx-click="prev_month"
+                  phx-target={@myself}
+                >
+                  <span class="hero-chevron-left size-4" />
+                </button>
+              </div>
+              <div class={[
+                "col-span-5 flex items-center justify-center",
+                class(:month_year, @style, @month_year_class)
+              ]}>
+                {@format_month_year.(@current_date)}
+              </div>
+              <div class="aspect-square flex items-center justify-center">
+                <button
+                  type="button"
+                  class="size-full cursor-pointer rounded-full hover:opacity-50 active:opacity-30"
+                  phx-click="next_month"
+                  phx-target={@myself}
+                >
+                  <span class="hero-chevron-right size-4" />
+                </button>
+              </div>
+              <div
+                :for={week_day <- @week_days}
+                class={[
+                  "aspect-square flex items-center justify-center",
+                  class(:week_day, @style, @week_day_class)
+                ]}
+              >
+                {@format_week_day.(week_day)}
+              </div>
+              <div class="col-span-7 row-span-5">
+                <div class={[
+                  "grid grid-cols-7",
+                  class(:cells_container, @style, @cells_container_class),
+                  class(:cell_grid, @style, @cell_grid_class)
+                ]}>
+                  <div
+                    :for={day <- @days}
+                    :key={day}
+                    class={[
+                      "aspect-square flex items-center justify-center",
+                      class(:cell, @style, @cell_class, %{
+                        day: day,
+                        month_start: @month_start,
+                        month_end: @month_end
+                      })
+                    ]}
+                  >
+                    <button
+                      class={[
+                        "aspect-square cursor-pointer size-full",
+                        class(:cell_padding, @style, @cell_padding),
+                        selection_padding(day, @selected_start_date, @selected_end_date)
+                      ]}
+                      type="button"
+                      value={day}
+                      tabindex="-1"
+                      phx-click="select_date"
+                      phx-target={@myself}
+                    >
+                      <div class={[
+                        "aspect-square size-full flex justify-center items-center",
+                        @selection_padding,
+                        selection_class(day, @selected_start_date, @selected_end_date)
+                      ]}>
+                        {@format_day.(day)}
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="col-span-7 pt-1">
+                <div class={class(:actions_container, @style, @actions_container_class)}>
+                  <button
+                    type="button"
+                    class={class(:action_today, @style, @action_today_class)}
+                    phx-click="goto_today"
+                    phx-target={@myself}
+                  >
+                    {gettext("Today")}
+                  </button>
+                  <button
+                    type="button"
+                    class={class(:action_clear, @style, @action_clear_class)}
+                    phx-click="clear"
+                    phx-target={@myself}
+                  >
+                    {gettext("Clear")}
+                  </button>
+                  <button
+                    :if={@type == DateTime}
+                    type="button"
+                    class={class(:action_hide_time, @style, @action_hide_time_class)}
+                    phx-click={JS.toggle(to: "##{@id}-time-select", display: "grid")}
+                    phx-target={@myself}
+                  >
+                    <span class="hero-clock size-6 align-text-top" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Time Picker(s) -->
+        <%= if @type == DateTime do %>
+          <div
+            id={"#{@id}-time-select"}
+            class={class(:time_picker_container, @style, @time_picker_container_class)}
+          >
+            <.time_picker
+              time_class={class(:time, @style, @time_class)}
+              field={:date_field}
+              selected={@selected_start_time}
+              hour_format={@hour_format}
+              military_time?={@military_time?}
+              myself={@myself}
+            />
+            <%= if not is_nil(@end_date_field) do %>
+              <div class={class(:time_to, @style, @time_to_class)}>{gettext("to")}</div>
+              <.time_picker
+                time_class={class(:time, @style, @time_class)}
+                field={:end_date_field}
+                selected={@selected_end_time}
+                hour_format={@hour_format}
+                military_time?={@military_time?}
+                myself={@myself}
+              />
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </ExFloatingUI.dropdown>
+  </div>
+</div>

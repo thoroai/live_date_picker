@@ -1,0 +1,124 @@
+defmodule LiveDatePicker.MixProject do
+  use Mix.Project
+
+  def project do
+    [
+      app: :live_date_picker,
+      version: "0.1.0",
+      elixir: "~> 1.15",
+      elixirc_paths: elixirc_paths(Mix.env()),
+      start_permanent: Mix.env() == :prod,
+      dialyzer: [
+        list_unused_filters: true,
+        flags: [:no_opaque],
+        plt_file: {:no_warn, "priv/plts/project.plt"},
+        plt_add_apps: [:mix, :credo]
+      ],
+      aliases: aliases(),
+      package: package(),
+      deps: deps(),
+      docs: docs(),
+      name: "LiveDatePicker",
+      source_url: "htts://github.com/thoroai/live_date_picker",
+      homepage_url: "https://github.com/thoroai/live_date_picker",
+      description: """
+      Phoenix LiveComponent for form date, time, and datetime inputs.
+      """
+    ]
+  end
+
+  # Configuration for the OTP application.
+  #
+  # Type `mix help compile.app` for more information.
+  def application do
+    [
+      extra_applications: [:logger]
+    ]
+  end
+
+  def cli do
+    [
+      preferred_envs: [precommit: :test]
+    ]
+  end
+
+  # Specifies which paths to compile per environment.
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_), do: ["lib"]
+
+  # Specifies your project dependencies.
+  #
+  # Type `mix help deps` for examples and options.
+  defp deps do
+    [
+      {:phoenix, "~> 1.8.3"},
+      {:phoenix_html, "~> 4.1"},
+      {:phoenix_live_reload, "~> 1.2", only: :dev},
+      {:phoenix_live_view, "~> 1.1.0"},
+      {:lazy_html, ">= 0.1.0", only: :test},
+      {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
+      {:jason, "~> 1.2"},
+      {:ex_floating_ui, git: "git@github.com:thoroai/ex_floating_ui.git", branch: "master"},
+
+      # Cldr
+      {:ex_cldr, "~> 2.37", optional: true},
+      {:ex_cldr_dates_times, "~> 2.0", optional: true},
+
+      # Style & Linting
+      {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
+      {:credo, ">= 0.0.0", only: [:dev], runtime: false},
+      {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
+      {:gettext, ">= 0.0.0"},
+      {:sobelow, ">= 0.0.0", only: [:dev], runtime: false},
+      {:mix_audit, ">= 0.0.0", only: [:dev], runtime: false}
+    ]
+  end
+
+  defp package do
+    [
+      links: %{
+        "GitHub" => "https://github.com/thoroai/live_date_picker"
+      },
+      files: files()
+    ]
+  end
+
+  defp files do
+    ~w"""
+    priv
+    lib
+    mix.exs
+    package.json
+    """
+  end
+
+  defp docs do
+    []
+  end
+
+  # Aliases are shortcuts or tasks specific to the current project.
+  # For example, to install project dependencies and perform other setup tasks, run:
+  #
+  #     $ mix setup
+  #
+  # See the documentation for `Mix` for more info on aliases.
+  defp aliases do
+    [
+      setup: ["deps.get", "assets.setup", "assets.build"],
+      "setup.project": ["setup", "cmd --cd demo mix setup"],
+      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
+      "assets.build": [
+        "compile",
+        "tailwind live_date_picker --minify",
+        "esbuild module",
+        "esbuild cdn",
+        "esbuild cdn_min",
+        "esbuild main"
+      ],
+      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+    ]
+  end
+end

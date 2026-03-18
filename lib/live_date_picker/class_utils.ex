@@ -45,7 +45,7 @@ defmodule LiveDatePicker.ClassUtils do
     outer_picker_container: %{
       attr: :outer_picker_container_class,
       doc: "",
-      base: "rounded-lg border",
+      base: "select-none cursor-default rounded-lg border",
       daisyui: "bg-base-200 border-base-content/20"
     },
     inner_picker_container: %{
@@ -96,12 +96,23 @@ defmodule LiveDatePicker.ClassUtils do
     cell: %{
       attr: :cell_class,
       doc: "",
-      base: "text-sm hover:opacity-50"
+      base: "text-sm hover:opacity-50 size-10"
     },
-    cell_padding: %{
-      attr: :cell_padding,
+    selected_cell: %{
+      attr: :selected_cell_class,
       doc: "",
-      base: "p-1.5"
+      base: [
+        "top-1/6 bottom-1/6 right-0 left-0",
+        "group-[.first-date]:rounded-l-full group-[.first-date]:left-1/6",
+        "group-[.last-date]:rounded-r-full group-[.last-date]:right-1/6"
+      ],
+      tailwind: "group-[.date-in-range]:bg-blue-500",
+      daisyui: "group-[.date-in-range]:bg-blue-500"
+    },
+    cell_number_pos: %{
+      attr: :cell_number_pos_class,
+      doc: "",
+      base: "top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
     },
     actions_container: %{
       attr: :actions_container_class,

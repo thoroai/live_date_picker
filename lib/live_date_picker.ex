@@ -106,8 +106,6 @@ defmodule LiveDatePicker do
     attr(spec.attr, :any, default: nil, doc: spec.doc)
   end
 
-  attr(:selection_padding, :string, examples: ["p-2", "p-10"])
-
   def date_picker(%{date_field: %FormField{}, end_date_field: end_date_field} = assigns)
       when is_nil(end_date_field) or is_struct(end_date_field, FormField) do
     assigns =
@@ -130,7 +128,6 @@ defmodule LiveDatePicker do
       |> assign_new(:format_week_day, fn -> &format_week_day/1 end)
       |> assign_new(:format_day, fn -> &format_day/1 end)
       |> assign_input_format()
-      |> assign_new(:selection_padding, fn -> "p-0.5" end)
 
     ~H"""
     <.live_component
@@ -150,7 +147,6 @@ defmodule LiveDatePicker do
       format_week_day={@format_week_day}
       format_day={@format_day}
       format_input={@format_input}
-      selection_padding={@selection_padding}
       {@class_attrs}
     />
     """

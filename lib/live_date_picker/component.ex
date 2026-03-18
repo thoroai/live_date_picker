@@ -92,7 +92,7 @@ defmodule LiveDatePicker.Component do
         %Socket{assigns: %{end_date_field: %FormField{}, selecting_end_date?: true}} = socket
       ) do
     end_date = Date.from_iso8601!(date)
-    start_date = socket.assigns.selected_start_date
+    start_date = socket.assigns.selected_date_range.first
 
     {:noreply,
      socket
@@ -242,20 +242,24 @@ defmodule LiveDatePicker.Component do
   @spec assign_selected_date(Socket.t(), Date.t() | nil, Date.t() | nil) :: Socket.t()
   defp assign_selected_date(socket, start_date, nil), do: assign_selected_date(socket, start_date)
 
-  defp assign_selected_date(socket, start_date, end_date) do
-    {start_date, end_date} =
+  defp assign_selected_date(socket, %Date{} = start_date, %Date{} = end_date) do
+    date_range =
       if Date.before?(end_date, start_date) do
-        {end_date, start_date}
+        Date.range(end_date, start_date)
       else
-        {start_date, end_date}
+        Date.range(start_date, end_date)
       end
 
-    assign(socket, selected_start_date: start_date, selected_end_date: end_date)
+    assign(socket, :selected_date_range, date_range)
   end
 
   @spec assign_selected_date(Socket.t(), Date.t() | nil) :: Socket.t()
-  defp assign_selected_date(socket, date) do
-    assign(socket, selected_start_date: date, selected_end_date: date)
+  defp assign_selected_date(socket, nil) do
+    assign(socket, :selected_date_range, nil)
+  end
+
+  defp assign_selected_date(socket, %Date{} = date) do
+    assign(socket, :selected_date_range, Date.range(date, date))
   end
 
   @spec assign_selected_time(Socket.t(), atom(), Time.t() | nil) :: Socket.t()
@@ -277,8 +281,8 @@ defmodule LiveDatePicker.Component do
   # Access & utilities
 
   @spec get_selected_date(Socket.t(), :date_field | :end_date_field) :: Date.t() | nil
-  defp get_selected_date(socket, :date_field), do: socket.assigns.selected_start_date
-  defp get_selected_date(socket, :end_date_field), do: socket.assigns.selected_end_date
+  defp get_selected_date(socket, :date_field), do: get_in(socket.assigns.selected_date_range.first)
+  defp get_selected_date(socket, :end_date_field), do: get_in(socket.assigns.selected_date_range.last)
 
   @spec get_selected_time(Socket.t(), :date_field | :end_date_field) :: partial_time() | nil
   defp get_selected_time(socket, :date_field), do: socket.assigns.selected_start_time

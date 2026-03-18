@@ -111,39 +111,44 @@
                   class(:cells_container, @style, @cells_container_class),
                   class(:cell_grid, @style, @cell_grid_class)
                 ]}>
-                  <div
+                  <button
                     :for={day <- @days}
                     :key={day}
                     class={[
-                      "aspect-square flex items-center justify-center",
+                      "group relative aspect-square cursor-pointer",
+                      @selected_date_range &&
+                        [
+                          Date.compare(day, @selected_date_range.first) == :eq && "first-date",
+                          Date.compare(day, @selected_date_range.last) == :eq && "last-date",
+                          day in @selected_date_range && "date-in-range"
+                        ],
                       class(:cell, @style, @cell_class, %{
                         day: day,
                         month_start: @month_start,
                         month_end: @month_end
                       })
                     ]}
+                    type="button"
+                    value={day}
+                    tabindex="-1"
+                    phx-click="select_date"
+                    phx-target={@myself}
+                    data-before={
+                      not is_nil(@selected_date_range) and
+                        Date.compare(day, @selected_date_range.first) == :lt
+                    }
                   >
-                    <button
-                      class={[
-                        "aspect-square cursor-pointer size-full",
-                        class(:cell_padding, @style, @cell_padding),
-                        selection_padding(day, @selected_start_date, @selected_end_date)
-                      ]}
-                      type="button"
-                      value={day}
-                      tabindex="-1"
-                      phx-click="select_date"
-                      phx-target={@myself}
-                    >
-                      <div class={[
-                        "aspect-square size-full flex justify-center items-center",
-                        @selection_padding,
-                        selection_class(day, @selected_start_date, @selected_end_date)
-                      ]}>
-                        {@format_day.(day)}
-                      </div>
-                    </button>
-                  </div>
+                    <div class={[
+                      "absolute",
+                      class(:selected_cell, @style, @selected_cell_class)
+                    ]} />
+                    <div class={[
+                      "absolute",
+                      class(:cell_number_pos, @style, @cell_number_pos_class)
+                    ]}>
+                      {@format_day.(day)}
+                    </div>
+                  </button>
                 </div>
               </div>
               <div class="col-span-7 pt-1">

@@ -96,7 +96,7 @@ defmodule LiveDatePicker.ClassUtils do
     cell: %{
       attr: :cell_class,
       doc: "",
-      base: "text-sm hover:opacity-50 size-10"
+      base: "text-sm active:opacity-50 size-10"
     },
     selected_cell: %{
       attr: :selected_cell_class,

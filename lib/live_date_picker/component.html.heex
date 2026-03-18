@@ -106,11 +106,15 @@
                 {@format_week_day.(week_day)}
               </div>
               <div class="col-span-7 row-span-5">
-                <div class={[
-                  "grid grid-cols-7",
-                  class(:cells_container, @style, @cells_container_class),
-                  class(:cell_grid, @style, @cell_grid_class)
-                ]}>
+                <div
+                  id={"#{@id}-day-grid"}
+                  class={[
+                    "grid grid-cols-7",
+                    class(:cells_container, @style, @cells_container_class),
+                    class(:cell_grid, @style, @cell_grid_class)
+                  ]}
+                  data-selecting-end={@selecting_end_date?}
+                >
                   <button
                     :for={day <- @days}
                     :key={day}
@@ -133,17 +137,21 @@
                     tabindex="-1"
                     phx-click="select_date"
                     phx-target={@myself}
+                    data-selected={
+                      not is_nil(@selected_date_range) and
+                        Date.compare(day, @selected_date_range.first) == :eq
+                    }
                     data-before={
                       not is_nil(@selected_date_range) and
                         Date.compare(day, @selected_date_range.first) == :lt
                     }
                   >
                     <div class={[
-                      "absolute",
+                      "absolute pointer-events-none",
                       class(:selected_cell, @style, @selected_cell_class)
                     ]} />
                     <div class={[
-                      "absolute",
+                      "absolute pointer-events-none",
                       class(:cell_number_pos, @style, @cell_number_pos_class)
                     ]}>
                       {@format_day.(day)}

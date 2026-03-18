@@ -1,5 +1,42 @@
 export default {
   Calendar: {
+    registerHighlightDateRange() {
+      const dayGrid = document.querySelector(`#${this.el.id}-day-grid`);
+      dayGrid.addEventListener("mouseover", (event) => {
+        if (
+          dayGrid.hasAttribute("data-selecting-end") &&
+          event.target instanceof HTMLButtonElement
+        ) {
+          document
+            .querySelectorAll(".first-date,.last-date,.date-in-range")
+            .forEach((el) => {
+              el.classList.remove("first-date", "last-date", "date-in-range");
+            });
+
+          const origin = document.querySelector(
+            `#${this.el.id}-day-grid [data-selected]`
+          );
+          const elBefore = event.target.hasAttribute("data-before");
+
+          event.target.classList.add(elBefore ? "first-date" : "last-date");
+
+          for (
+            let hlEl = event.target;
+            hlEl !== null && !hlEl.isSameNode(origin);
+            hlEl = elBefore
+              ? hlEl.nextElementSibling
+              : hlEl.previousElementSibling
+          ) {
+            hlEl.classList.add("date-in-range");
+          }
+
+          origin?.classList.add(
+            "date-in-range",
+            elBefore ? "last-date" : "first-date"
+          );
+        }
+      });
+    },
     mounted() {
       this.handleEvent("notify_changed", (event) => {
         if (this.el.id === event.id) {
@@ -8,6 +45,8 @@ export default {
             .dispatchEvent(new Event("input", { bubbles: true }));
         }
       });
+
+      this.registerHighlightDateRange();
 
       /*
        * @type {NodeList}

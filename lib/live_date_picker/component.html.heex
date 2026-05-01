@@ -1,20 +1,31 @@
-<div id={@id} class={class(:container, @style, @container_class)} phx-hook="Calendar">
+<div
+  id={@id}
+  class={c("pb-2", [daisyui: "text-base-content"], @style, @container_class)}
+  phx-hook="Calendar"
+>
   <div
     id={"#{@id}-inputs"}
-    class={class(:inputs_container, @style, @inputs_container_class)}
+    class={["group/inputs", c("flex items-center w-fit rounded-sm", @inputs_container_class)]}
   >
     <!-- Form inputs -->
     <input id={@date_field.id} type="hidden" name={@date_field.name} value={@date_field_value} />
     <input
       id={"#{@date_field.id}-input"}
-      class={class(:date_input, @style, @date_input_class)}
+      class={c("rounded-r-none", [daisyui: "input"], @style, @date_input_class)}
       type="text"
       placeholder={@date_placeholder || gettext("Enter Date")}
       value={@date_field_input && @format_input.(@date_field_input)}
       readonly
     />
     <%= if not is_nil(@end_date_field) do %>
-      <div class={class(:date_to, @style, @date_to_class)}>
+      <div class={
+        c(
+          "inline-flex items-center p-2 border-x-0 rounded-none",
+          [daisyui: "input w-fit text-base-content/30"],
+          @style,
+          @date_to_class
+        )
+      }>
         <span>
           {gettext("to")}
         </span>
@@ -28,7 +39,7 @@
       <input
         :if={not is_nil(@end_date_field)}
         id={"#{@end_date_field.id}-input"}
-        class={class(:end_date_input, @style, @end_date_input_class)}
+        class={c("rounded-none", [daisyui: "input"], @style, @end_date_input_class)}
         type="text"
         placeholder={@end_date_placeholder || gettext("Enter Date")}
         value={@end_date_field_input && @format_input.(@end_date_field_input)}
@@ -45,15 +56,34 @@
       }
       triggers={[%ExFloatingUI.Trigger{trigger: "##{@id}-inputs", events: [clickaway: :hide]}]}
       button_id={"#{@id}-show-calendar"}
-      root_class={class(:calendar_button_container, @style, @calendar_button_container_class)}
-      wrapper_class={class(:outer_picker_container, @style, @outer_picker_container_class)}
+      root_class={
+        c(
+          "rounded-l-none",
+          [daisyui: "input w-fit p-0"],
+          @style,
+          @calendar_button_container_class
+        )
+      }
+      wrapper_class={
+        c(
+          "select-none cursor-default rounded-lg border",
+          [daisyui: "bg-base-200 border-base-content/20"],
+          @style,
+          @outer_picker_container_class
+        )
+      }
       persist
     >
       <:menu_button :let={button_attrs}>
         <ExFloatingUI.dropdown_button
           id={button_attrs.id}
           menu={button_attrs.menu}
-          class={class(:calendar_button, @style, @calendar_button_class)}
+          class={
+            c(
+              "inline-flex justify-center text-center items-center size-full px-1.5 focus:outline-none focus:ring-0",
+              @calendar_button_class
+            )
+          }
         >
           <span class="hero-calendar-days size-5" />
         </ExFloatingUI.dropdown_button>
@@ -61,15 +91,15 @@
       <!-- Calendar Start -->
       <div class={[
         "grid grid-cols-[repeat(2,max-content)] grid-rows-[fit-content(0)] overflow-hidden",
-        class(:inner_picker_container, @style, @inner_picker_container_class)
+        c("", @inner_picker_container_class)
       ]}>
         <!-- Date Picker -->
         <div
           id={"#{@id}-date-select"}
-          class={class(:calendar_container, @style, @calendar_container_class)}
+          class={c("", @calendar_container_class)}
         >
           <div class="flex">
-            <div class={["grid grid-cols-7", class(:calendar, @style, @calendar_class)]}>
+            <div class={["grid grid-cols-7", c("p-2 gap-1", @calendar_class)]}>
               <div class="aspect-square flex items-center justify-center">
                 <button
                   type="button"
@@ -82,7 +112,7 @@
               </div>
               <div class={[
                 "col-span-5 flex items-center justify-center",
-                class(:month_year, @style, @month_year_class)
+                c("", @month_year_class)
               ]}>
                 {@format_month_year.(@current_date)}
               </div>
@@ -100,7 +130,7 @@
                 :for={week_day <- @week_days}
                 class={[
                   "aspect-square flex items-center justify-center",
-                  class(:week_day, @style, @week_day_class)
+                  c("text-sm font-bold", @week_day_class)
                 ]}
               >
                 {@format_week_day.(week_day)}
@@ -110,8 +140,27 @@
                   id={"#{@id}-day-grid"}
                   class={[
                     "grid grid-cols-7",
-                    class(:cells_container, @style, @cells_container_class),
-                    class(:cell_grid, @style, @cell_grid_class)
+                    c(
+                      "border rounded-lg",
+                      [daisyui: "bg-base-100 border-base-content/20"],
+                      @style,
+                      @cells_container_class
+                    ),
+                    c(
+                      "[&>*:not(:nth-last-child(-n+7))]:border-b [&>*:not(:nth-child(7n))]:border-r",
+                      [
+                        tailwind: [
+                          "[&>*:not(:nth-last-child(-n+7))]:border-b-gray-200 [&>*:not(:nth-last-child(-n+7))]:dark:border-gray-700",
+                          "[&>*:not(:nth-child(7n))]:border-r-gray-200 [&>*:not(:nth-child(7n))]:dark:border-r-gray-700"
+                        ],
+                        daisyui: [
+                          "[&>*:not(:nth-last-child(-n+7))]:border-b-accent/20",
+                          "[&>*:not(:nth-child(7n))]:border-r-accent/20"
+                        ]
+                      ],
+                      @style,
+                      @cell_grid_class
+                    )
                   ]}
                   data-selecting-end={@selecting_end_date?}
                 >
@@ -126,11 +175,17 @@
                           Date.compare(day, @selected_date_range.last) == :eq && "last-date",
                           day in @selected_date_range && "date-in-range"
                         ],
-                      class(:cell, @style, @cell_class, %{
-                        day: day,
-                        month_start: @month_start,
-                        month_end: @month_end
-                      })
+                      c(
+                        "text-sm active:opacity-50 size-10",
+                        [
+                          daisyui:
+                            (Date.before?(day, @month_start) || Date.after?(day, @month_end)) &&
+                              "bg-accent/10 text-base-content/50"
+                        ],
+                        @style,
+                        @cell_class,
+                        %{day: day, month_start: @month_start, month_end: @month_end}
+                      )
                     ]}
                     type="button"
                     value={day}
@@ -148,11 +203,26 @@
                   >
                     <div class={[
                       "absolute pointer-events-none",
-                      class(:selected_cell, @style, @selected_cell_class)
+                      c(
+                        [
+                          "top-1/6 bottom-1/6 right-0 left-0",
+                          "group-[.first-date]:rounded-l-full group-[.first-date]:left-1/6",
+                          "group-[.last-date]:rounded-r-full group-[.last-date]:right-1/6"
+                        ],
+                        [
+                          tailwind: "group-[.date-in-range]:bg-blue-500",
+                          daisyui: "group-[.date-in-range]:bg-blue-500"
+                        ],
+                        @style,
+                        @selected_cell_class
+                      )
                     ]} />
                     <div class={[
                       "absolute pointer-events-none",
-                      class(:cell_number_pos, @style, @cell_number_pos_class)
+                      c(
+                        "top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2",
+                        @cell_number_pos_class
+                      )
                     ]}>
                       {@format_day.(day)}
                     </div>
@@ -160,10 +230,15 @@
                 </div>
               </div>
               <div class="col-span-7 pt-1">
-                <div class={class(:actions_container, @style, @actions_container_class)}>
+                <div class={
+                  c(
+                    "px-3 grid grid-flow-col-dense grid-cols-[1fr_1fr_min-content] grid-rows-1 gap-1",
+                    @actions_container_class
+                  )
+                }>
                   <button
                     type="button"
-                    class={class(:action_today, @style, @action_today_class)}
+                    class={c("", [daisyui: "btn btn-primary"], @style, @action_today_class)}
                     phx-click="goto_today"
                     phx-target={@myself}
                   >
@@ -171,7 +246,7 @@
                   </button>
                   <button
                     type="button"
-                    class={class(:action_clear, @style, @action_clear_class)}
+                    class={c("", [daisyui: "btn btn-outline"], @style, @action_clear_class)}
                     phx-click="clear"
                     phx-target={@myself}
                   >
@@ -180,7 +255,14 @@
                   <button
                     :if={@type == DateTime}
                     type="button"
-                    class={class(:action_hide_time, @style, @action_hide_time_class)}
+                    class={
+                      c(
+                        "",
+                        [daisyui: "btn btn-square btn-outline"],
+                        @style,
+                        @action_hide_time_class
+                      )
+                    }
                     phx-click={JS.toggle(to: "##{@id}-time-select", display: "grid")}
                     phx-target={@myself}
                   >
@@ -195,10 +277,24 @@
         <%= if @type == DateTime do %>
           <div
             id={"#{@id}-time-select"}
-            class={class(:time_picker_container, @style, @time_picker_container_class)}
+            class={
+              c(
+                "flex flex-col justify-center items-center pr-2.5 border-l",
+                [daisyui: "border-l-base-content/20"],
+                @style,
+                @time_picker_container_class
+              )
+            }
           >
             <.time_picker
-              time_class={class(:time, @style, @time_class)}
+              time_class={
+                c(
+                  "p-0 size-10 text-center placeholder:font-normal font-extrabold text-xl cursor-pointer rounded-sm",
+                  [daisyui: "focus:ring-2 focus:ring-base-content"],
+                  @style,
+                  @time_class
+                )
+              }
               field={:date_field}
               selected={@selected_start_time}
               hour_format={@hour_format}
@@ -206,9 +302,16 @@
               myself={@myself}
             />
             <%= if not is_nil(@end_date_field) do %>
-              <div class={class(:time_to, @style, @time_to_class)}>{gettext("to")}</div>
+              <div class={c("opacity-50", @time_to_class)}>{gettext("to")}</div>
               <.time_picker
-                time_class={class(:time, @style, @time_class)}
+                time_class={
+                  c(
+                    "p-0 size-10 text-center placeholder:font-normal font-extrabold text-xl cursor-pointer rounded-sm",
+                    [daisyui: "focus:ring-2 focus:ring-base-content"],
+                    @style,
+                    @time_class
+                  )
+                }
                 field={:end_date_field}
                 selected={@selected_end_time}
                 hour_format={@hour_format}

@@ -30,9 +30,8 @@ defmodule LiveDatePicker.Component do
                 :format_month_year,
                 :format_week_day,
                 :format_day,
-                :format_input,
-                :selection_padding
-              ] ++ LiveDatePicker.ClassUtils.class_attrs()
+                :format_input
+              ] ++ Keyword.keys(LiveDatePicker.ClassUtils.class_attrs())
 
   @impl true
   def mount(socket) do
@@ -349,40 +348,6 @@ defmodule LiveDatePicker.Component do
   defp field_to_input_key(:end_date_field), do: :end_date_field_input
   defp field_to_input_value_key(:date_field), do: :date_field_value
   defp field_to_input_value_key(:end_date_field), do: :end_date_field_value
-
-  #### Class & Format Helpers
-
-  @spec in_date_range?(Date.t(), Date.t(), Date.t()) :: boolean()
-  defp in_date_range?(date, start_date, end_date) do
-    start_date = Date.add(start_date, -1)
-    end_date = Date.add(end_date, 1)
-    Date.after?(date, start_date) and Date.before?(date, end_date)
-  end
-
-  @spec selection_padding(Date.t(), Date.t() | nil, Date.t() | nil) :: [String.t()] | nil
-  defp selection_padding(_date, nil, _end_date), do: nil
-
-  defp selection_padding(_date, start_date, start_date), do: nil
-
-  defp selection_padding(date, start_date, end_date) do
-    [
-      in_date_range?(date, Date.add(start_date, 1), Date.add(end_date, -1)) && "px-0",
-      Date.compare(date, start_date) == :eq && "pr-0",
-      Date.compare(date, end_date) == :eq && "pl-0"
-    ]
-  end
-
-  @spec selection_class(Date.t(), Date.t() | nil, Date.t() | nil) :: [String.t()] | nil
-  defp selection_class(_date, nil, _end_date), do: nil
-
-  defp selection_class(date, start_date, end_date) do
-    [
-      in_date_range?(date, start_date, end_date) &&
-        "bg-blue-300 !text-white dark:bg-slate-400 dark:!text-black",
-      Date.compare(date, start_date) == :eq && "rounded-l-full text-left",
-      Date.compare(date, end_date) == :eq && "rounded-r-full text-right"
-    ]
-  end
 
   # Aiding components
 

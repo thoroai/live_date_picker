@@ -102,8 +102,8 @@ defmodule LiveDatePicker do
 
   # Style
   @class_attrs LiveDatePicker.ClassUtils.class_attrs()
-  for {_class_attr, spec} <- LiveDatePicker.ClassUtils.styles() do
-    attr(spec.attr, :any, default: nil, doc: spec.doc)
+  for {class_attr, doc} <- @class_attrs do
+    attr(class_attr, :any, default: nil, doc: doc)
   end
 
   def date_picker(%{date_field: %FormField{}, end_date_field: end_date_field} = assigns)
@@ -116,7 +116,7 @@ defmodule LiveDatePicker do
         type when is_atom(type) -> type
       end)
       |> assert_field_type()
-      |> assign(:class_attrs, for(class <- @class_attrs, do: {class, Map.fetch!(assigns, class)}))
+      |> assign(:class_attrs, for({class, _} <- @class_attrs, do: {class, Map.fetch!(assigns, class)}))
       |> assign_new(:current_date, fn ->
         case assigns[:current_date] do
           nil -> Date.utc_today()

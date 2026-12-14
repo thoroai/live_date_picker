@@ -4,7 +4,7 @@
   data-timezone-name={is_struct(@timezone, FormField) && @timezone.name}
 >
   <div id={"#{@id}-inputs"} class="pb-2">
-    <div class="group/picker flex h-9.5 w-fit items-center rounded-lg">
+    <div class="group/picker flex h-9.5 w-fit items-stretch rounded-lg">
       <input
         type="hidden"
         id={@date_field.id}
@@ -23,6 +23,7 @@
               "group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-2 group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-link"
           ]}
           type="text"
+          size={@input_size}
           autocomplete="off"
           placeholder={
             @date_placeholder || (@end_date_field && @selected_end_date && gettext("No start")) ||
@@ -74,7 +75,7 @@
         </div>
       </div>
       <%= if not is_nil(@end_date_field) do %>
-        <div class="flex items-center border-y border-undertone-100 bg-base-200/60 p-2 py-1.5">
+        <div class="flex items-center border-y border-undertone-100 bg-base-200/60 px-2">
           <span class="text-base-content/30">
             {gettext("to")}
           </span>
@@ -97,6 +98,7 @@
                 "group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-2 group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-link"
             ]}
             type="text"
+            size={@input_size}
             autocomplete="off"
             placeholder={
               @end_date_placeholder || (@selected_start_date && gettext("No end")) ||
@@ -156,7 +158,7 @@
           %ExFloatingUI.Trigger{trigger: "##{@id}-tz-select-root", events: [clickaway: :hide]}
         ]}
         button_id={"#{@id}-show-tz"}
-        root_class="py-1.5 bg-base-200 border-y border-r border-undertone-100"
+        root_class="flex items-center bg-base-200 border-y border-r border-undertone-100"
       >
         <:button>
           <button
@@ -175,7 +177,7 @@
           :if={@timezone_select == []}
           id={"#{@id}-tz"}
           name={@timezone.name}
-          class="m-2 rounded-md bg-base-200 px-2 py-1.5 text-sm"
+          class="m-2 rounded-md border border-undertone-100 bg-base-200 px-2 py-1.5 text-sm"
         >
           {Phoenix.HTML.Form.options_for_select(TzExtra.time_zone_ids(), @timezone.value)}
         </select>
@@ -204,7 +206,7 @@
               []
         ]}
         button_id={"#{@id}-show-calendar"}
-        root_class="py-1.5 rounded-r-lg bg-base-200 border-y border-r border-undertone-100"
+        root_class="flex items-center rounded-r-lg bg-base-200 border-y border-r border-undertone-100"
       >
         <:button>
           <button

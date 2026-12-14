@@ -101,8 +101,15 @@ defmodule LiveDatePicker.Component do
       # shortcut: the mask's year is set when the pattern is, so a page open across New Year reads short years a year
       # off from the server until it reloads; recompute it per render if that ever matters.
       mask_spec: edit_parts |> Pattern.mask_spec(names, label, local_today(socket.assigns)) |> JSON.encode!(),
-      format_hint: Pattern.hint(edit_parts, label)
+      format_hint: Pattern.hint(edit_parts, label),
+      input_size: input_size(socket.assigns.display_pattern)
     )
+  end
+
+  # Wide enough for a long value in the pattern (a long weekday and month, two-digit day and hour), so the inputs do not
+  # cut it off.
+  defp input_size(display_pattern) do
+    max(20, String.length(format_value(~U[2026-09-30 23:59:59Z], display_pattern)) + 2)
   end
 
   defp field_label(:year, "yy", _names), do: gettext("YY")
@@ -677,7 +684,7 @@ defmodule LiveDatePicker.Component do
   # The classes of a visible text input, with an error border while its field shows errors.
   defp input_classes(errors) do
     [
-      "block w-full rounded-md bg-base-200 disabled:bg-base-200/50 ring-0 px-3 py-1.5",
+      "block h-full w-full rounded-md border bg-base-200 disabled:bg-base-200/50 ring-0 px-3",
       "text-base placeholder:text-base-content/30 sm:text-sm/6 focus:-outline-offset-1 focus:outline-primary-500",
       "disabled:cursor-not-allowed disabled:text-base-content/50",
       if(errors == [],

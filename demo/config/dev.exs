@@ -61,9 +61,6 @@ config :demo, DemoWeb.Endpoint,
     ]
   ]
 
-# Watch the library as well as the demo.
-config :phoenix_live_reload, dirs: ["", "../lib"]
-
 # Enable dev routes for dashboard and mailbox
 config :demo, dev_routes: true
 
@@ -76,6 +73,9 @@ config :phoenix, :plug_init_mode, :runtime
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
 config :phoenix, :stacktrace_depth, 20
+
+# Watch the library as well as the demo.
+config :phoenix_live_reload, dirs: ["", "../lib"]
 
 config :phoenix_live_view,
   # Include debug annotations and locations in rendered markup.

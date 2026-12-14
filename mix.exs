@@ -110,6 +110,7 @@ defmodule LiveDatePicker.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "setup.project": ["setup", "cmd --cd demo mix setup"],
+      demo: ["cmd --cd demo mix do deps.get + phx.server"],
       "assets.setup": ["esbuild.install --if-missing"],
       "assets.build": [
         "compile",

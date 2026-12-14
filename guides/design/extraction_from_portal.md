@@ -151,10 +151,8 @@ Portal keeps `PortalWeb.Components.DatePicker` as a wrapper that maps `UserPrefe
 
 ### Repository visibility
 
-This repository and `ex_floating_ui` are internal, and `ex_ark` is public. Portal's CI and Docker build have never
-fetched a non-public git dependency, so they need a deploy key or a GitHub App token for both repositories. This
-repository's own CI fetches `ex_floating_ui` the same way and needs the same access. Making both repositories public
-avoids that.
+This repository and `ex_floating_ui` are public, like `ex_ark`, so Portal's CI and Docker build and this repository's
+CI fetch them without credentials.
 
 ## Consumption in Portal
 
@@ -177,7 +175,6 @@ avoids that.
 
 ## Open questions
 
-- Repository visibility: public, or internal with CI and Docker credentials in Portal and in this repository.
 - `Localize` as a hard dependency, as assumed above, or optional with a fallback.
 - Whether the token contract uses Portal's token names directly, as built, or library namespaced variables that
   Portal maps onto its tokens.

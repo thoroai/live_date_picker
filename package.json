@@ -2,7 +2,8 @@
     "name": "live_date_picker",
     "version": "0.1.0",
     "description": "JS hook for Phoenix live_date_picker components.",
-    "main": "priv/static/live_date_picker.min.js",
+    "main": "priv/static/live_date_picker.cjs.js",
+    "module": "priv/static/live_date_picker.esm.js",
     "repository": "git@github.com:thoroai/live_date_picker.git",
     "author": "Alexander Cherry <acherry@thoro.ai>"
 }

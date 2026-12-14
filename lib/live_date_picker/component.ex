@@ -3,20 +3,19 @@ defmodule LiveDatePicker.Component do
   use Phoenix.LiveComponent
   use Gettext, backend: LiveDatePicker.Gettext
 
+  import LiveDatePicker.Calendar
+  import LiveDatePicker.Clock
+  import LiveDatePicker.TimePicker
+
   alias LiveDatePicker.Pattern
+  alias LiveDatePicker.TimePicker
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
   alias Phoenix.LiveView.Socket
 
-  @typep partial_time :: %{
-           hour: integer() | nil,
-           minute: integer() | nil,
-           second: integer() | nil,
-           meridiem: :am | :pm | nil
-         }
+  @typep partial_time :: TimePicker.partial_time()
 
   @military_time [:h23, :h24]
-  @week_starts :sunday
   @etc_utc "Etc/UTC"
 
   @impl true
@@ -719,14 +718,6 @@ defmodule LiveDatePicker.Component do
 
   defp keep_hidden_end_second(time, _bound, _assigns), do: time
 
-  # A typed hour in the clock's other numbering, as people type midnight on a 12-hour clock as "00 AM", and an afternoon
-  # hour on a 24-hour clock, which is PM whatever was typed beside it, as the client mask reads it.
-  defp same_clock_hour(0, meridiem, :h12), do: {12, meridiem}
-  defp same_clock_hour(12, meridiem, :h11), do: {0, meridiem}
-  defp same_clock_hour(0, meridiem, :h24), do: {24, meridiem}
-  defp same_clock_hour(hour, _meridiem, format) when format in [:h11, :h12] and hour in 13..23, do: {hour - 12, :pm}
-  defp same_clock_hour(hour, meridiem, _hour_format), do: {hour, meridiem}
-
   @spec format_value(Date.t() | DateTime.t() | nil, String.t()) :: String.t() | nil
   defp format_value(nil, _pattern), do: nil
   defp format_value(%Date{} = date, pattern), do: Localize.Date.to_string!(date, format: pattern)
@@ -754,51 +745,13 @@ defmodule LiveDatePicker.Component do
     |> assign_selected_time(time_key, DateTime.to_time(datetime))
   end
 
-  # Whether no day of the month can be picked within the limits.
-  @spec month_out_of_range?(integer(), 1..12, Date.t() | nil, Date.t() | nil) :: boolean()
-  defp month_out_of_range?(year, month, min_date, max_date) do
-    month_start = Date.new!(year, month, 1)
-
-    (not is_nil(min_date) and Date.before?(Date.end_of_month(month_start), min_date)) or
-      (not is_nil(max_date) and Date.after?(month_start, max_date))
-  end
-
-  @spec month_name(1..12) :: String.t()
-  defp month_name(month), do: Localize.Date.to_string!(Date.new!(2000, month, 1), format: "MMMM")
-
-  # The years the month and year panel offers: the limits' years, or 50 years back and 10 ahead of today.
-  @spec year_options(Date.t() | nil, Date.t() | nil, Date.t()) :: Range.t()
-  defp year_options(min_date, max_date, today) do
-    first_year = if min_date, do: min_date.year, else: today.year - 50
-    last_year = if max_date, do: max_date.year, else: today.year + 10
-    first_year..last_year//1
-  end
-
-  @spec out_of_range?(Date.t(), Date.t() | nil, Date.t() | nil) :: boolean()
-  defp out_of_range?(day, min_date, max_date) do
-    (not is_nil(min_date) and Date.before?(day, min_date)) or (not is_nil(max_date) and Date.after?(day, max_date))
-  end
-
   @spec assign_calendar(Socket.t(), Date.t()) :: Socket.t()
   defp assign_calendar(%Socket{} = socket, %Date{} = date) do
-    month_start = Date.beginning_of_month(date)
-    month_end = Date.end_of_month(date)
-    calendar_start = Date.beginning_of_week(month_start, @week_starts)
-    calendar_end = Date.end_of_week(month_end, @week_starts)
-    days = calendar_start |> Date.range(calendar_end) |> Enum.map(& &1)
+    grid = grid(date)
 
     socket
-    |> assign(
-      current_date: date,
-      month_start: month_start,
-      month_end: month_end,
-      calendar_start: calendar_start,
-      calendar_end: calendar_end,
-      days: days
-    )
-    |> assign_new(:week_days, fn ->
-      Enum.take(days, 7)
-    end)
+    |> assign(grid)
+    |> assign_new(:week_days, fn -> Enum.take(grid.days, 7) end)
     |> assign_new(:today, fn -> date end)
   end
 
@@ -844,40 +797,6 @@ defmodule LiveDatePicker.Component do
   defp get_selected_date(socket, :date_field), do: socket.assigns.selected_start_date
   defp get_selected_date(socket, :end_date_field), do: socket.assigns.selected_end_date
 
-  # The classes marking a day cell's part in the selection. A lone bound, with the other open or not picked yet, is
-  # both the first and last day of its own one-day selection.
-  @spec selection_classes(Date.t(), Date.t() | nil, Date.t() | nil) :: [String.t() | false]
-  defp selection_classes(day, %Date{} = start_date, %Date{} = end_date) do
-    [
-      day == start_date && "first-date",
-      day == end_date && "last-date",
-      day in Date.range(start_date, end_date) && "date-in-range"
-    ]
-  end
-
-  defp selection_classes(day, start_date, end_date) do
-    if day == (start_date || end_date), do: ["first-date", "last-date", "date-in-range"], else: []
-  end
-
-  # The fixed bound a hovered day previews a range against: the bound not being edited, in a range picker.
-  @spec preview_anchor(FormField.t() | nil, :start | :end | nil, Date.t() | nil, Date.t() | nil) :: Date.t() | nil
-  defp preview_anchor(nil, _editing, _start_date, _end_date), do: nil
-  defp preview_anchor(_end_date_field, nil, _start_date, _end_date), do: nil
-  defp preview_anchor(_end_date_field, :start, _start_date, end_date), do: end_date
-  defp preview_anchor(_end_date_field, :end, start_date, _end_date), do: start_date
-
-  # Which side of the shown weeks the anchor lies on when it is not shown, so a preview can run off that edge.
-  @spec anchor_offscreen(Date.t() | nil, Date.t(), Date.t()) :: String.t() | nil
-  defp anchor_offscreen(nil, _calendar_start, _calendar_end), do: nil
-
-  defp anchor_offscreen(anchor, calendar_start, calendar_end) do
-    cond do
-      Date.before?(anchor, calendar_start) -> "before"
-      Date.after?(anchor, calendar_end) -> "after"
-      true -> nil
-    end
-  end
-
   @spec get_selected_time(Socket.t(), :date_field | :end_date_field) :: partial_time() | nil
   defp get_selected_time(socket, :date_field), do: socket.assigns.selected_start_time
   defp get_selected_time(socket, :end_date_field), do: socket.assigns.selected_end_time
@@ -914,36 +833,6 @@ defmodule LiveDatePicker.Component do
   defp get_time(value, _timezone) when is_nil(value) or is_binary(value), do: nil
   defp get_time(%Date{}, _timezone), do: nil
   defp get_time(%DateTime{} = date, timezone), do: date |> DateTime.shift_zone!(timezone) |> DateTime.to_time()
-
-  @typep hour_format :: :h11 | :h12 | :h23 | :h23
-  # CLDR symbol=kk; format=:h24; range=starts at 24 - ends at 23 (1 - 24)
-  # CLDR symbol=HH; format=:h23; range=starts at 00 - ends at 23 (0 - 23)
-  # CLDR symbol=KK; format=:h11; range=am/pm start at 00 - ends at 11 (0 - 11)
-  # CLDR symbol=hh; format=:h12; range=am/pm start at 12 - ends at 11 (1 - 12)
-
-  # Converts an Elixir DateTime hour (which starts at 0 and ends at 23) to the supplied hour format.
-  @spec shift_to_hour_format(hour :: non_neg_integer(), format :: hour_format()) :: {non_neg_integer(), :am | :pm | nil}
-  defp shift_to_hour_format(hour, :h12) when hour in [0, 12], do: {12, (hour == 0 && :am) || :pm}
-  defp shift_to_hour_format(hour, hour_format) when hour_format in [:h11, :h12] and hour < 12, do: {hour, :am}
-  defp shift_to_hour_format(hour, hour_format) when hour_format in [:h11, :h12], do: {hour - 12, :pm}
-  defp shift_to_hour_format(0, :h24), do: {24, nil}
-  defp shift_to_hour_format(hour, hour_format) when hour_format in [:h23, :h24], do: {hour, nil}
-
-  # Converts an hour formatted hour back to a valid Elixir Time hour.
-  @spec shift_from_hour_format(hour :: non_neg_integer(), format :: hour_format(), :am | :pm | nil) :: non_neg_integer()
-  defp shift_from_hour_format(24, :h24, _meridiem), do: 0
-  defp shift_from_hour_format(12, :h12, :am), do: 0
-  defp shift_from_hour_format(12, :h12, :pm), do: 12
-  defp shift_from_hour_format(hour, hour_format, :pm) when hour_format in [:h11, :h12], do: hour + 12
-  defp shift_from_hour_format(hour, _hour_format, _meridiem), do: hour
-
-  defp hour_format_min(hour_format) when hour_format in [:h24, :h12], do: 1
-  defp hour_format_min(hour_format) when hour_format in [:h23, :h11], do: 0
-
-  defp hour_format_max(:h11), do: 11
-  defp hour_format_max(:h12), do: 12
-  defp hour_format_max(:h24), do: 24
-  defp hour_format_max(:h23), do: 23
 
   defp field_key_to_selected_time_key(:date_field), do: :selected_start_time
   defp field_key_to_selected_time_key(:end_date_field), do: :selected_end_time
@@ -1000,123 +889,5 @@ defmodule LiveDatePicker.Component do
       {render_slot(@inner_block)}
     </p>
     """
-  end
-
-  attr(:field, :atom, required: true, values: [:date_field, :end_date_field])
-  attr(:selected, :map, required: true)
-  attr(:hour_format, :atom, required: true)
-  attr(:military_time?, :boolean, required: true)
-  attr(:seconds?, :boolean, required: true)
-  attr(:myself, :any)
-
-  defp time_picker(assigns) do
-    ~H"""
-    <div class="grid grid-cols-[repeat(6,max-content)] grid-rows-[repeat(1,max-content)] items-center text-center text-xl">
-      <input
-        class="size-10 cursor-pointer border-none bg-transparent p-0 text-center text-xl font-extrabold caret-transparent placeholder:font-normal"
-        type="text"
-        value={@selected.hour && String.pad_leading("#{@selected.hour}", 2, "0")}
-        placeholder="00"
-        maxlength="2"
-        data-unit={:hour}
-        data-field={@field}
-        data-min={hour_format_min(@hour_format)}
-        data-max={hour_format_max(@hour_format)}
-        phx-debounce="blur"
-        phx-targert={@myself}
-      />
-      <span>:</span>
-      <input
-        class="size-10 cursor-pointer border-none bg-transparent p-0 text-center text-xl font-extrabold caret-transparent placeholder:font-normal"
-        type="text"
-        value={@selected.minute && String.pad_leading("#{@selected.minute}", 2, "0")}
-        placeholder="00"
-        maxlength="2"
-        data-unit={:minute}
-        data-field={@field}
-        data-min={0}
-        data-max={59}
-        phx-debounce="blur"
-        phx-targert={@myself}
-      />
-      <span :if={@seconds?}>:</span>
-      <input
-        :if={@seconds?}
-        class="size-10 cursor-pointer border-none bg-transparent p-0 text-center text-xl font-extrabold caret-transparent placeholder:font-normal"
-        type="text"
-        value={@selected.second && String.pad_leading("#{@selected.second}", 2, "0")}
-        placeholder="00"
-        maxlength="2"
-        data-unit={:second}
-        data-field={@field}
-        data-min={0}
-        data-max={59}
-        phx-debounce="blur"
-        phx-targert={@myself}
-      />
-      <span :if={not @military_time?}>
-        <button
-          type="button"
-          class={[
-            "cursor-pointer",
-            (@selected.meridiem == :am && "font-extrabold opacity-100") || "opacity-50"
-          ]}
-          value={:am}
-          phx-click="select_time"
-          phx-value-unit={:meridiem}
-          phx-value-field={@field}
-          phx-target={@myself}
-        >
-          {gettext("AM")}
-        </button>
-        <button
-          type="button"
-          class={[
-            "cursor-pointer",
-            (@selected.meridiem == :pm && "font-extrabold opacity-100") || "opacity-50"
-          ]}
-          value={:pm}
-          phx-click="select_time"
-          phx-value-unit={:meridiem}
-          phx-value-field={@field}
-          phx-target={@myself}
-        >
-          {gettext("PM")}
-        </button>
-      </span>
-    </div>
-    <div class="flex justify-center gap-3 pb-1 text-xs">
-      <button
-        :for={{time, label} <- quick_times(@field)}
-        type="button"
-        class="cursor-pointer text-base-content/60 hover:text-link"
-        phx-click="quick_time"
-        phx-value-field={@field}
-        phx-value-time={time}
-        phx-target={@myself}
-      >
-        {label}
-      </button>
-    </div>
-    """
-  end
-
-  # Seconds the picker hides can be neither seen nor edited, so a time edit zeroes them. An end keeps :59, which reads
-  # as through the minute, as "End of day" sets it.
-  @spec drop_hidden_seconds(partial_time(), :date_field | :end_date_field, boolean()) :: partial_time()
-  defp drop_hidden_seconds(selected_time, _field, true = _seconds?), do: selected_time
-  defp drop_hidden_seconds(%{second: 59} = selected_time, :end_date_field, false), do: selected_time
-  defp drop_hidden_seconds(selected_time, _field, false), do: %{selected_time | second: 0}
-
-  defp quick_times(:date_field), do: [{"start_of_day", gettext("Start of day")}, {"now", gettext("Current time")}]
-  defp quick_times(:end_date_field), do: [{"now", gettext("Current time")}, {"end_of_day", gettext("End of day")}]
-
-  @spec quick_time(String.t(), String.t(), boolean()) :: Time.t()
-  defp quick_time("start_of_day", _timezone, _seconds?), do: ~T[00:00:00]
-  defp quick_time("end_of_day", _timezone, _seconds?), do: ~T[23:59:59]
-
-  defp quick_time("now", timezone, seconds?) do
-    now = timezone |> DateTime.now!() |> DateTime.to_time() |> Time.truncate(:second)
-    if seconds?, do: now, else: %{now | second: 0}
   end
 end

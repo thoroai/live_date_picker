@@ -110,7 +110,7 @@ defmodule LiveDatePicker.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "setup.project": ["setup", "cmd --cd demo mix setup"],
-      demo: ["cmd --cd demo mix do deps.get + phx.server"],
+      demo: &demo/1,
       "assets.setup": ["esbuild.install --if-missing"],
       "assets.build": [
         "compile",
@@ -121,5 +121,24 @@ defmodule LiveDatePicker.MixProject do
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  # `mix cmd` starts its program in a new session, so the terminal's Ctrl-C never reaches the demo server. The server is
+  # stopped instead when this VM exits and closes the program's stdin.
+  defp demo(_args) do
+    Mix.Task.run("cmd", [
+      "--cd",
+      "demo",
+      "sh",
+      "-c",
+      """
+      exec 3<&0
+      mix deps.get || exit
+      mix phx.server 3<&- &
+      server=$!
+      { cat <&3; kill $server; } >/dev/null 2>&1 &
+      wait $server
+      """
+    ])
   end
 end

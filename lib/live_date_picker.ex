@@ -29,8 +29,8 @@ defmodule LiveDatePicker do
 
   attr(:required, :boolean,
     default: false,
-    doc: "Marks both fields as required. The inputs carrying the values are hidden and the visible ones are readonly, so
-       constraint validation skips them — the enclosing form still has to check for itself."
+    doc: "Marks both fields as required, so the browser asks for them before the form submits. A pattern that cannot be
+       typed makes the visible inputs readonly, which constraint validation skips: the form then has to check for itself."
   )
 
   attr(:min, :any,
@@ -122,12 +122,8 @@ defmodule LiveDatePicker do
       |> assert_limit_types()
       |> assert_complete_formats(input_format)
       |> update(:timezone, &normalize_timezone/2)
-      |> assign_new(:current_date, fn %{timezone: timezone} ->
-        case assigns[:current_date] do
-          nil -> local_today(timezone)
-          %DateTime{} = current_date -> DateTime.to_date(current_date)
-          %Date{} = current_date -> current_date
-        end
+      |> then(fn %{timezone: timezone} = assigns ->
+        assign(assigns, :current_date, calendar_date(assigns[:current_date], timezone))
       end)
       |> assign(:hour_format, hour_format(input_format.time_format))
       |> then(fn assigns ->
@@ -253,6 +249,11 @@ defmodule LiveDatePicker do
 
   defp normalize_timezone(timezone, _assigns) when is_binary(timezone), do: timezone
   defp normalize_timezone(nil, _assigns), do: @etc_utc
+
+  # The month the calendar opens on: the caller's date, or today in the picker's timezone when it gives none or nil.
+  defp calendar_date(nil, timezone), do: local_today(timezone)
+  defp calendar_date(%DateTime{} = current_date, _timezone), do: DateTime.to_date(current_date)
+  defp calendar_date(%Date{} = current_date, _timezone), do: current_date
 
   defp local_today(%FormField{value: timezone}), do: local_today(timezone)
   defp local_today(timezone), do: timezone |> DateTime.now!() |> DateTime.to_date()

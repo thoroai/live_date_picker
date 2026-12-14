@@ -23,6 +23,18 @@ defmodule LiveDatePickerTest do
       assert html =~ "Enter Date"
     end
 
+    test "opens on the current month when current_date is passed as nil" do
+      html =
+        render_component(&LiveDatePicker.date_picker/1, %{
+          id: "test-picker",
+          type: Date,
+          date_field: form_field(:date, nil),
+          current_date: nil
+        })
+
+      assert html =~ Calendar.strftime(Date.utc_today(), "%B %Y")
+    end
+
     test "shows formatted date in text input when start date is set" do
       html =
         render_component(&LiveDatePicker.date_picker/1, %{

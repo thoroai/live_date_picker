@@ -45,6 +45,11 @@ config :logger, :default_formatter,
 
 config :phoenix, :json_library, JSON
 
+# Only for canonical_tailwind in `mix format`: the demo's CSS knows Tailwind and the library's tokens.
+config :tailwind,
+  version: "4.2.2",
+  live_date_picker: [args: ~w(--input=assets/css/app.css), cd: Path.expand("../demo", __DIR__)]
+
 if config_env() == :test do
   config :live_date_picker, LiveDatePicker.TestEndpoint,
     secret_key_base: String.duplicate("live_date_picker", 4),

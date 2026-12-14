@@ -29,6 +29,7 @@ jobs:
           restore-keys: ${{ runner.os }}-mix-
       - run: mix deps.get
       - run: mix compile --warnings-as-errors
+      - run: mix tailwind.install --if-missing
       - run: mix format --check-formatted
       - run: mix credo --strict
       - run: mix test

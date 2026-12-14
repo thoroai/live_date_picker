@@ -860,7 +860,7 @@ defmodule LiveDatePicker.Component do
       {render_slot(@button)}
       <ExFloatingUI.floating
         id={@id}
-        class="hidden w-max rounded-md rounded-lg! bg-base-100 shadow-lg focus:outline-hidden"
+        class="hidden w-max rounded-lg! rounded-md bg-base-100 shadow-lg focus:outline-hidden"
         config={@config || ExFloatingUI.dropdown()}
         triggers={[
           %ExFloatingUI.Trigger{trigger: "##{@button_id}", events: [click: :toggle, focus: :show]}
@@ -885,7 +885,7 @@ defmodule LiveDatePicker.Component do
   defp error(assigns) do
     ~H"""
     <p class="mt-3 flex gap-3 text-sm/6 text-danger">
-      <span class="hero-exclamation-circle-mini mt-0.5 size-5 flex-none" />
+      <span class="mt-0.5 hero-exclamation-circle-mini flex-none" />
       {render_slot(@inner_block)}
     </p>
     """

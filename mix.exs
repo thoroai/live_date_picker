@@ -58,6 +58,7 @@ defmodule LiveDatePicker.MixProject do
       {:lazy_html, ">= 0.1.0", only: :test},
       {:floki, ">= 0.30.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.4", runtime: false},
       # shortcut: tracks the unmerged catch-up branch, pin the v0.2.0 tag once thoroai/ex_floating_ui#1 merges.
       {:ex_floating_ui, github: "thoroai/ex_floating_ui", branch: "acherry/catch-up-from-portal"},
       {:localize, "~> 0.50"},
@@ -67,6 +68,7 @@ defmodule LiveDatePicker.MixProject do
       {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev], runtime: false},
       {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:canonical_tailwind, "~> 0.3.5", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
       {:gettext, ">= 0.0.0"},

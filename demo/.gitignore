@@ -35,3 +35,6 @@ demo-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Locale data Localize downloads at runtime.
+/priv/localize/

@@ -17,7 +17,13 @@ defmodule DemoWeb.Router do
   scope "/", DemoWeb do
     pipe_through :browser
 
-    live("/", DemoLive, :index)
+    live_session :demo do
+      live("/", PlaygroundLive)
+      live("/dates", ExamplesLive, :dates)
+      live("/times", ExamplesLive, :times)
+      live("/typing", ExamplesLive, :typing)
+      live("/forms", FormsLive)
+    end
   end
 
   # Other scopes may use custom stacks.

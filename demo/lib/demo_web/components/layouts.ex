@@ -11,29 +11,28 @@ defmodule DemoWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  @pages [
+    {:playground, "/", "Playground", "hero-sparkles"},
+    {:dates, "/dates", "Dates", "hero-calendar-days"},
+    {:times, "/times", "Times & timezones", "hero-clock"},
+    {:typing, "/typing", "Typing", "hero-pencil-square"},
+    {:forms, "/forms", "Forms", "hero-document-check"}
+  ]
+
   @doc """
-  Renders your app layout.
+  Renders a page inside the header and the page navigation.
 
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
+  ## Arguments
 
-  ## Examples
-
-      <Layouts.app flash={@flash}>
-        <h1>Content</h1>
-      </Layouts.app>
-
+    * `current` - the page being shown, which the navigation marks.
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
-
-  attr :current_scope, :map,
-    default: nil,
-    doc: "the current [scope](https://hexdocs.pm/phoenix/scopes.html)"
-
+  attr :current, :atom, required: true
   slot :inner_block, required: true
 
   def app(assigns) do
+    assigns = assign(assigns, :pages, @pages)
+
     ~H"""
     <header class="navbar border-b border-base-300 px-4 sm:px-6 lg:px-8">
       <div class="flex-1">
@@ -59,11 +58,27 @@ defmodule DemoWeb.Layouts do
       </div>
     </header>
 
-    <main class="px-4 py-12 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-6xl">
-        {render_slot(@inner_block)}
-      </div>
-    </main>
+    <div role="tablist" class="tabs-border tabs overflow-x-auto px-2 lg:hidden">
+      <.link
+        :for={{key, path, label, _icon} <- @pages}
+        navigate={path}
+        role="tab"
+        class={["tab shrink-0", key == @current && "tab-active"]}
+      >
+        {label}
+      </.link>
+    </div>
+
+    <div class="mx-auto flex max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:px-8">
+      <ul class="menu sticky top-6 hidden h-fit w-56 shrink-0 rounded-box bg-base-200 lg:flex">
+        <li :for={{key, path, label, icon} <- @pages}>
+          <.link navigate={path} class={key == @current && "menu-active"}>
+            <.icon name={icon} class="size-4" /> {label}
+          </.link>
+        </li>
+      </ul>
+      <main class="min-w-0 flex-1">{render_slot(@inner_block)}</main>
+    </div>
 
     <.flash_group flash={@flash} />
     """

@@ -62,13 +62,6 @@ defmodule Demo.MixProject do
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
 
-      # Cldr
-      {:ex_cldr, "~> 2.37"},
-      {:ex_cldr_dates_times, "~> 2.0"},
-
-      # Timezone DB
-      {:tz, "~> 0.28"},
-
       # Style and linting
       {:credo, ">= 0.0.0", only: [:dev], runtime: false}
     ]

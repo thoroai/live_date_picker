@@ -1,61 +1,111 @@
-<div class="p-6 space-y-4">
-  <h1 class="text-bold text-4xl">Date Picker Demo</h1>
-  <div class="flex flex-row space-x-4">
-    <button class="btn btn-primary" phx-click="change-style">{@style}</button>
-    <.theme_toggle />
-  </div>
-  <.form
-    id="pick-date"
-    class="bg-inherit"
-    for={@form}
-    phx-change="update-date"
-  >
-    <div class="grid auto-cols-max gap-4 bg-inherit">
-      <div class="bg-inherit">
-        <h4>Single Date Picker</h4>
-        <LiveDatePicker.date_picker
-          id="date-picker"
-          type="date"
-          style={@style}
-          date_field={@form[:date]}
-        />
-        <button
-          type="button"
-          class="px-1.5 py-0.5 dark:text-white rounded-lg border border-gray-600"
-          phx-click="set-preset-date"
+<Layouts.app flash={@flash}>
+  <section class="mb-14 max-w-3xl">
+    <h1 class="text-4xl font-bold tracking-tight">Dates and times for Phoenix forms</h1>
+    <p class="mt-4 text-lg text-base-content/70">
+      A LiveComponent for picking a date, a datetime or a range. Type it in any CLDR pattern and locale, or pick it
+      from the calendar. The form receives plain <code>Date</code>
+      values, or <code>DateTime</code>
+      values in UTC.
+    </p>
+  </section>
+
+  <.form :let={form} for={to_form(@values, as: :pg)} id="demo-form" phx-change="change">
+    <section :for={section <- @sections} class="mb-14">
+      <h2 class="text-2xl font-semibold">{section.title}</h2>
+      <p class="mt-1 text-base-content/70">{section.intro}</p>
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <.example
+          :for={picker_case <- section.cases}
+          title={picker_case.title}
+          note={picker_case.note}
+          code={snippet(picker_case)}
         >
-          Set Preset Date
-        </button>
+          <LiveDatePicker.date_picker
+            id={picker_case.start}
+            type={picker_case.type}
+            date_field={form[picker_case.start]}
+            end_date_field={picker_case[:end] && form[picker_case[:end]]}
+            timezone={(picker_case[:tz] && form[picker_case[:tz]]) || picker_case[:static_tz]}
+            seconds={Map.get(picker_case, :seconds, true)}
+            min={picker_case[:min]}
+            max={picker_case[:max]}
+            date_format={picker_case[:date_format]}
+            time_format={picker_case[:time_format]}
+          />
+          <:value label={if picker_case[:end], do: "start", else: "value"}>
+            {show_value(@values[picker_case.start])}
+          </:value>
+          <:value :if={picker_case[:end]} label="end">
+            {show_value(@values[picker_case[:end]])}
+          </:value>
+          <:value :if={picker_case[:tz]} label="timezone">{@values[picker_case[:tz]]}</:value>
+        </.example>
       </div>
-      <div>
-        <h4>Date Range Picker</h4>
-        <LiveDatePicker.date_picker
-          id="date-range-picker"
-          type="date"
-          style={@style}
-          date_field={@form[:start_date]}
-          end_date_field={@form[:end_date]}
-        />
-      </div>
-      <div>
-        <h4>Single DateTime Picker</h4>
-        <LiveDatePicker.date_picker
-          id="date-time-picker"
-          type="datetime"
-          style={@style}
-          date_field={@form[:datetime]}
-        />
-      </div>
-      <div>
-        <h4>DateTime Range Picker</h4>
-        <LiveDatePicker.date_picker
-          id="date-time-range-picker"
-          type="datetime"
-          style={@style}
-          date_field={@form[:start_datetime]}
-          end_date_field={@form[:end_datetime]}
-        />
-      </div>
-    </div>
+    </section>
   </.form>
-</div>
+
+  <section class="mb-14">
+    <h2 class="text-2xl font-semibold">Forms</h2>
+    <p class="mt-1 text-base-content/70">
+      The picker's values are ordinary inputs of the form around it.
+    </p>
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <.form
+        :let={submit_form}
+        for={to_form(@submitted, as: :sub)}
+        id="submit-form"
+        phx-submit="submit"
+      >
+        <.example
+          title="Submit only"
+          note="The form has no phx-change, so it only hears the picker when submitted."
+        >
+          <LiveDatePicker.date_picker
+            id="sub_start"
+            type={DateTime}
+            date_field={submit_form[:sub_start]}
+            end_date_field={submit_form[:sub_end]}
+          />
+          <button type="submit" class="btn btn-primary btn-sm mt-2">Submit</button>
+          <:value label="submitted start">{show_value(@submitted["sub_start"])}</:value>
+          <:value label="submitted end">{show_value(@submitted["sub_end"])}</:value>
+        </.example>
+      </.form>
+      <.form
+        :let={custom_form}
+        for={to_form(@custom, as: :custom)}
+        id="custom-form"
+        phx-change="custom"
+      >
+        <.example
+          title="Any pattern, any locale"
+          note="Try your own formats. A pattern that cannot be formatted keeps the last good one. The locale applies to the whole page."
+        >
+          <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
+            <.input field={custom_form[:date_format]} label="date_format" phx-debounce="300" />
+            <.input field={custom_form[:time_format]} label="time_format" phx-debounce="300" />
+            <.input
+              type="select"
+              field={custom_form[:locale]}
+              label="Locale"
+              options={Application.get_env(:localize, :supported_locales)}
+            />
+          </div>
+          <.input type="checkbox" field={custom_form[:seconds]} label="seconds" />
+          <p :if={@custom_error} class="mb-3 text-sm text-error">{@custom_error}</p>
+          <LiveDatePicker.date_picker
+            id={"custom_start-#{@custom["locale"]}"}
+            type={DateTime}
+            date_field={custom_form[:custom_start]}
+            end_date_field={custom_form[:custom_end]}
+            date_format={@custom_formats.date}
+            time_format={@custom_formats.time}
+            seconds={@custom_formats.seconds}
+          />
+          <:value label="start">{show_value(@custom["custom_start"])}</:value>
+          <:value label="end">{show_value(@custom["custom_end"])}</:value>
+        </.example>
+      </.form>
+    </div>
+  </section>
+</Layouts.app>

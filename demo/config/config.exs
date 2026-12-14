@@ -33,15 +33,19 @@ config :esbuild,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
-config :ex_cldr, default_backend: Demo.Cldr
+config :localize,
+  default_locale: :en,
+  otp_app: :demo,
+  supported_locales: [:en, :es, :fr, :de, :it, :th, :ja, :ko, :zh],
+  allow_runtime_locale_download: true
 
 # Configure Elixir's Logger
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# Use Jason for JSON parsing in Phoenix
-config :phoenix, :json_library, Jason
+# ExFloatingUI's structs encode with Elixir's built-in JSON
+config :phoenix, :json_library, JSON
 
 # Configure tailwind (the version is required)
 config :tailwind,

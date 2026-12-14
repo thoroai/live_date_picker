@@ -1,0 +1,27 @@
+/*
+ * Default colors for the theme tokens the picker's classes use, for an application that does not define them.
+ * Import it after Tailwind: `@import "../../deps/live_date_picker/assets/css/live_date_picker.css";`
+ *
+ * Each follows the page's `color-scheme`, so light and dark need nothing more. An application that defines a token,
+ * as a daisyUI theme does `--color-base-*`, overrides the default here.
+ */
+@theme {
+  --color-base-100: light-dark(var(--color-gray-100), var(--color-gray-900));
+  --color-base-200: light-dark(var(--color-white), var(--color-gray-800));
+  --color-base-300: light-dark(var(--color-gray-300), var(--color-gray-700));
+  --color-base-content: light-dark(var(--color-black), var(--color-white));
+  --color-undertone-100: light-dark(
+    var(--color-gray-300),
+    var(--color-gray-500)
+  );
+  --color-undertone-200: light-dark(
+    var(--color-gray-200),
+    var(--color-gray-700)
+  );
+  --color-overtone: var(--color-zinc-400);
+  --color-primary-400: var(--color-blue-400);
+  --color-primary-500: var(--color-blue-500);
+  --color-link: light-dark(var(--color-blue-500), var(--color-blue-300));
+  --color-danger: light-dark(var(--color-red-600), var(--color-red-400));
+  --color-error-500: var(--color-red-500);
+}

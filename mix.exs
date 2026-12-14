@@ -4,8 +4,8 @@ defmodule LiveDatePicker.MixProject do
   def project do
     [
       app: :live_date_picker,
-      version: "0.1.0",
-      elixir: "~> 1.15",
+      version: "0.2.0",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       dialyzer: [
@@ -56,14 +56,12 @@ defmodule LiveDatePicker.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
       {:lazy_html, ">= 0.1.0", only: :test},
+      {:floki, ">= 0.30.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
-      {:jason, "~> 1.2"},
-      {:ex_floating_ui, git: "git@github.com:thoroai/ex_floating_ui.git", branch: "master"},
-
-      # Cldr
-      {:ex_cldr, "~> 2.37", optional: true},
-      {:ex_cldr_dates_times, "~> 2.0", optional: true},
+      # shortcut: tracks the unmerged catch-up branch, pin the v0.2.0 tag once thoroai/ex_floating_ui#1 merges.
+      {:ex_floating_ui, git: "git@github.com:thoroai/ex_floating_ui.git", branch: "acherry/catch-up-from-portal"},
+      {:localize, "~> 0.50"},
+      {:tz_extra, "~> 0.45"},
 
       # Style & Linting
       {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
@@ -90,6 +88,7 @@ defmodule LiveDatePicker.MixProject do
     ~w"""
     priv
     lib
+    assets/css
     mix.exs
     package.json
     """
@@ -109,10 +108,9 @@ defmodule LiveDatePicker.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "setup.project": ["setup", "cmd --cd demo mix setup"],
-      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
+      "assets.setup": ["esbuild.install --if-missing"],
       "assets.build": [
         "compile",
-        "tailwind live_date_picker --minify",
         "esbuild module",
         "esbuild cdn",
         "esbuild cdn_min",

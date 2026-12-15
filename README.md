@@ -75,3 +75,23 @@ for the other attributes: `min`, `max`, `seconds`, `required`, the date and time
 The picker is styled with Tailwind classes that read theme tokens: `base-*`, `base-content`, `undertone-*`,
 `overtone`, `primary-*`, `link`, `danger` and `error-500`. `live_date_picker.css` gives each a light and dark default.
 An app that defines the same tokens, as a daisyUI theme does `--color-base-*`, overrides them.
+
+## Translations
+
+The picker's labels and messages go through its own Gettext backend, `LiveDatePicker.Gettext`, which ships English
+only. Two steps translate them:
+
+1. **Set its locale.** Gettext keeps a locale per backend, so set the picker's alongside your app's, for example in
+   the `on_mount` that sets your locale: `Gettext.put_locale(LiveDatePicker.Gettext, locale)`. With `Localize.Plug`,
+   pass both backends: `gettext: [MyApp.Gettext, LiveDatePicker.Gettext]`.
+2. **Supply the translations** from your app by pointing the backend at a folder of `.po` files:
+
+   ```elixir
+   # config/config.exs
+   config :live_date_picker, LiveDatePicker.Gettext, priv: Path.expand("../priv/gettext/live_date_picker", __DIR__)
+   ```
+
+   Start each locale from the library's `priv/gettext/default.pot`, for example by copying it into that folder and
+   running `mix gettext.merge priv/gettext/live_date_picker --locale es`. The path must be absolute, because the
+   dependency compiles from its own directory. The folder replaces the library's own translations, and changing the
+   setting takes `mix deps.compile live_date_picker --force`.

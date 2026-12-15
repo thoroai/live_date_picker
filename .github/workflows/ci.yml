@@ -35,6 +35,7 @@ jobs:
         working-directory: demo
       - run: mix format --check-formatted
       - run: mix credo --strict
+      - run: mix gettext.extract --check-up-to-date
       - run: mix test
       - run: npm ci
         working-directory: assets

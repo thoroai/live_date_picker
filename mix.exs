@@ -4,7 +4,7 @@ defmodule LiveDatePicker.MixProject do
   def project do
     [
       app: :live_date_picker,
-      version: "0.2.0",
+      version: "0.2.1",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,

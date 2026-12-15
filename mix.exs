@@ -64,7 +64,7 @@ defmodule LiveDatePicker.MixProject do
       {:tz_extra, "~> 0.45"},
 
       # Style & Linting
-      {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
+      {:ex_check, "~> 0.17.1", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev], runtime: false},
       {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
       {:canonical_tailwind, "~> 0.3.5", only: [:dev, :test], runtime: false},

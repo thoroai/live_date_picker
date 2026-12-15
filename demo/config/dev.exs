@@ -12,6 +12,8 @@ config :demo, DemoWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}],
   check_origin: false,
   code_reloader: true,
+  # The library is a path dependency; listing it recompiles it along with the demo.
+  reloadable_apps: [:demo, :live_date_picker],
   debug_errors: true,
   secret_key_base: "oKBjXuJsr92WrUIO83SWAu6FBE/gjhtw8oDIxe1GmPDe/FPwnmEVNaPm4VdqnLgP",
   watchers: [
@@ -53,7 +55,9 @@ config :demo, DemoWeb.Endpoint,
       ~r"priv/gettext/.*\.po$"E,
       # Router, Controllers, LiveViews and LiveComponents
       ~r"lib/demo_web/router\.ex$"E,
-      ~r"lib/demo_web/(controllers|live|components)/.*\.(ex|heex)$"E
+      ~r"lib/demo_web/(controllers|live|components)/.*\.(ex|heex)$"E,
+      # The library
+      ~r"lib/live_date_picker(/.*)?\.(ex|heex)$"E
     ]
   ]
 
@@ -69,6 +73,9 @@ config :phoenix, :plug_init_mode, :runtime
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
 config :phoenix, :stacktrace_depth, 20
+
+# Watch the library as well as the demo.
+config :phoenix_live_reload, dirs: ["", "../lib"]
 
 config :phoenix_live_view,
   # Include debug annotations and locations in rendered markup.

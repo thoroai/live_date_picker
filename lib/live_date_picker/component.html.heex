@@ -1,211 +1,470 @@
-<div id={@id} class={class(:container, @style, @container_class)} phx-hook="Calendar">
-  <div
-    id={"#{@id}-inputs"}
-    class={class(:inputs_container, @style, @inputs_container_class)}
-  >
-    <!-- Form inputs -->
-    <input id={@date_field.id} type="hidden" name={@date_field.name} value={@date_field_value} />
-    <input
-      id={"#{@date_field.id}-input"}
-      class={class(:date_input, @style, @date_input_class)}
-      type="text"
-      placeholder={@date_placeholder || gettext("Enter Date")}
-      value={@date_field_input && @format_input.(@date_field_input)}
-      readonly
-    />
-    <%= if not is_nil(@end_date_field) do %>
-      <div class={class(:date_to, @style, @date_to_class)}>
-        <span>
-          {gettext("to")}
-        </span>
-      </div>
+<div
+  id={@id}
+  phx-hook="Calendar"
+  data-timezone-name={is_struct(@timezone, FormField) && @timezone.name}
+>
+  <div id={"#{@id}-inputs"} class="pb-2">
+    <div class="group/picker flex h-9.5 w-fit items-stretch rounded-lg">
       <input
-        id={@end_date_field.id}
         type="hidden"
-        name={@end_date_field.name}
-        value={@end_date_field_value}
+        id={@date_field.id}
+        name={@date_field.name}
+        value={hidden_value(@invalid, :start, @date_field_value)}
+        required={@required}
       />
-      <input
-        :if={not is_nil(@end_date_field)}
-        id={"#{@end_date_field.id}-input"}
-        class={class(:end_date_input, @style, @end_date_input_class)}
-        type="text"
-        placeholder={@end_date_placeholder || gettext("Enter Date")}
-        value={@end_date_field_input && @format_input.(@end_date_field_input)}
-        readonly
-      />
-    <% end %>
-    <ExFloatingUI.dropdown
-      id={"#{@id}-calendar-select"}
-      target={"##{@id}-inputs"}
-      config={
-        ExFloatingUI.Configuration.dropdown()
-        |> Map.put(:alignment, :start)
-        |> ExFloatingUI.update_middleware(:offset, %{main_axis: 5})
-      }
-      triggers={[%ExFloatingUI.Trigger{trigger: "##{@id}-inputs", events: [clickaway: :hide]}]}
-      button_id={"#{@id}-show-calendar"}
-      root_class={class(:calendar_button_container, @style, @calendar_button_container_class)}
-      wrapper_class={class(:outer_picker_container, @style, @outer_picker_container_class)}
-      persist
-    >
-      <:menu_button :let={button_attrs}>
-        <ExFloatingUI.dropdown_button
-          id={button_attrs.id}
-          menu={button_attrs.menu}
-          class={class(:calendar_button, @style, @calendar_button_class)}
-        >
-          <span class="hero-calendar-days size-5" />
-        </ExFloatingUI.dropdown_button>
-      </:menu_button>
-      <!-- Calendar Start -->
-      <div class={[
-        "grid grid-cols-[repeat(2,max-content)] grid-rows-[fit-content(0)] overflow-hidden",
-        class(:inner_picker_container, @style, @inner_picker_container_class)
-      ]}>
-        <!-- Date Picker -->
+      <div class="relative w-full">
+        <input
+          id={"#{@date_field.id}-input"}
+          class={[
+            input_classes(shown_errors(@date_field)),
+            "peer rounded-l-lg! rounded-r-none! pr-7 focus:placeholder:text-transparent",
+            "aria-invalid:inset-ring-2 aria-invalid:inset-ring-danger!",
+            @end_date_field && @editing == :start &&
+              "group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-2 group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-link"
+          ]}
+          type="text"
+          size={@input_size}
+          autocomplete="off"
+          placeholder={
+            @date_placeholder || (@end_date_field && @selected_end_date && gettext("No start")) ||
+              gettext("Enter Date")
+          }
+          value={input_text(@invalid, :start, @date_field_input, @display_pattern)}
+          title={input_text(@invalid, :start, @date_field_input, @display_pattern)}
+          required={@required}
+          readonly={not @typeable?}
+          aria-invalid={input_error(@invalid, :start, @date_field) && "true"}
+          aria-describedby={"#{@date_field.id}-format #{@date_field.id}-error"}
+          data-bound="start"
+          data-mask={@typeable? && @mask_spec}
+          data-edit-value={input_text(@invalid, :start, @date_field_input, @edit_pattern)}
+          data-revert-value={format_value(@date_field_input, @edit_pattern)}
+          data-display-value={input_text(@invalid, :start, @date_field_input, @display_pattern)}
+          phx-focus="edit_bound"
+          phx-click="edit_bound"
+          phx-value-bound="start"
+          phx-target={@myself}
+        />
+        <%!-- The typed text, invisible, then a preview of what is left to type; the Calendar hook owns its content. --%>
         <div
-          id={"#{@id}-date-select"}
-          class={class(:calendar_container, @style, @calendar_container_class)}
+          id={"#{@date_field.id}-ghost"}
+          phx-update="ignore"
+          aria-hidden="true"
+          data-ghost
+          class="pointer-events-none absolute inset-0 hidden items-center overflow-hidden px-3 text-base whitespace-pre text-base-content/30 peer-focus:flex sm:text-sm"
         >
-          <div class="flex">
-            <div class={["grid grid-cols-7", class(:calendar, @style, @calendar_class)]}>
-              <div class="aspect-square flex items-center justify-center">
-                <button
-                  type="button"
-                  class="size-full cursor-pointer rounded-full hover:opacity-50 active:opacity-30"
-                  phx-click="prev_month"
-                  phx-target={@myself}
-                >
-                  <span class="hero-chevron-left size-4" />
-                </button>
-              </div>
-              <div class={[
-                "col-span-5 flex items-center justify-center",
-                class(:month_year, @style, @month_year_class)
-              ]}>
-                {@format_month_year.(@current_date)}
-              </div>
-              <div class="aspect-square flex items-center justify-center">
-                <button
-                  type="button"
-                  class="size-full cursor-pointer rounded-full hover:opacity-50 active:opacity-30"
-                  phx-click="next_month"
-                  phx-target={@myself}
-                >
-                  <span class="hero-chevron-right size-4" />
-                </button>
-              </div>
-              <div
-                :for={week_day <- @week_days}
-                class={[
-                  "aspect-square flex items-center justify-center",
-                  class(:week_day, @style, @week_day_class)
-                ]}
-              >
-                {@format_week_day.(week_day)}
-              </div>
-              <div class="col-span-7 row-span-5">
-                <div class={[
-                  "grid grid-cols-7",
-                  class(:cells_container, @style, @cells_container_class),
-                  class(:cell_grid, @style, @cell_grid_class)
-                ]}>
+        </div>
+        <span id={"#{@date_field.id}-format"} class="sr-only">{@format_hint}</span>
+        <button
+          :if={@selected_start_date}
+          type="button"
+          class="absolute top-1/2 right-1.5 flex -translate-y-1/2 cursor-pointer items-center text-base-content/50 hover:text-base-content"
+          aria-label={gettext("Clear start date")}
+          phx-click="clear_bound"
+          phx-value-bound="start"
+          phx-target={@myself}
+        >
+          <span class="hero-x-mark size-4" />
+        </button>
+        <div
+          :if={input_error(@invalid, :start, @date_field)}
+          id={"#{@date_field.id}-error"}
+          class="absolute top-full left-0"
+        >
+          <.error>{input_error(@invalid, :start, @date_field)}</.error>
+        </div>
+      </div>
+      <%= if not is_nil(@end_date_field) do %>
+        <div class="flex items-center border-y border-undertone-100 bg-base-200/60 px-2">
+          <span class="text-base-content/30">
+            {gettext("to")}
+          </span>
+        </div>
+        <input
+          type="hidden"
+          id={@end_date_field.id}
+          name={@end_date_field.name}
+          value={hidden_value(@invalid, :end, @end_date_field_value)}
+          required={@required}
+        />
+        <div class="relative w-full">
+          <input
+            id={"#{@end_date_field.id}-input"}
+            class={[
+              input_classes(shown_errors(@end_date_field)),
+              "peer rounded-none! pr-7 focus:placeholder:text-transparent",
+              "aria-invalid:inset-ring-2 aria-invalid:inset-ring-danger!",
+              @editing == :end &&
+                "group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-2 group-has-[[data-open]_[data-day-grid]]/picker:inset-ring-link"
+            ]}
+            type="text"
+            size={@input_size}
+            autocomplete="off"
+            placeholder={
+              @end_date_placeholder || (@selected_start_date && gettext("No end")) ||
+                gettext("Enter Date")
+            }
+            value={input_text(@invalid, :end, @end_date_field_input, @display_pattern)}
+            title={input_text(@invalid, :end, @end_date_field_input, @display_pattern)}
+            required={@required}
+            readonly={not @typeable?}
+            aria-invalid={input_error(@invalid, :end, @end_date_field) && "true"}
+            aria-describedby={"#{@end_date_field.id}-format #{@end_date_field.id}-error"}
+            data-bound="end"
+            data-mask={@typeable? && @mask_spec}
+            data-edit-value={input_text(@invalid, :end, @end_date_field_input, @edit_pattern)}
+            data-revert-value={format_value(@end_date_field_input, @edit_pattern)}
+            data-display-value={
+              input_text(@invalid, :end, @end_date_field_input, @display_pattern)
+            }
+            phx-focus="edit_bound"
+            phx-click="edit_bound"
+            phx-value-bound="end"
+            phx-target={@myself}
+          />
+          <div
+            id={"#{@end_date_field.id}-ghost"}
+            phx-update="ignore"
+            aria-hidden="true"
+            data-ghost
+            class="pointer-events-none absolute inset-0 hidden items-center overflow-hidden px-3 text-base whitespace-pre text-base-content/30 peer-focus:flex sm:text-sm"
+          >
+          </div>
+          <span id={"#{@end_date_field.id}-format"} class="sr-only">{@format_hint}</span>
+          <button
+            :if={@selected_end_date}
+            type="button"
+            class="absolute top-1/2 right-1.5 flex -translate-y-1/2 cursor-pointer items-center text-base-content/50 hover:text-base-content"
+            aria-label={gettext("Clear end date")}
+            phx-click="clear_bound"
+            phx-value-bound="end"
+            phx-target={@myself}
+          >
+            <span class="hero-x-mark size-4" />
+          </button>
+          <div
+            :if={input_error(@invalid, :end, @end_date_field)}
+            id={"#{@end_date_field.id}-error"}
+            class="absolute top-full left-0"
+          >
+            <.error>{input_error(@invalid, :end, @end_date_field)}</.error>
+          </div>
+        </div>
+      <% end %>
+      <.panel
+        :if={is_struct(@timezone, FormField)}
+        id={"#{@id}-tz-select"}
+        triggers={[
+          %ExFloatingUI.Trigger{trigger: "##{@id}-tz-select-root", events: [clickaway: :hide]}
+        ]}
+        button_id={"#{@id}-show-tz"}
+        root_class="flex items-center bg-base-200 border-y border-r border-undertone-100"
+      >
+        <:button>
+          <button
+            type="button"
+            id={"#{@id}-show-tz"}
+            class="ring-none cursor-pointer px-2 text-base-content outline-none"
+            aria-expanded="false"
+            aria-haspopup="true"
+            tabindex="-1"
+          >
+            <span class="hero-globe-alt size-5" />
+          </button>
+        </:button>
+        {render_slot(@timezone_select)}
+        <select
+          :if={@timezone_select == []}
+          id={"#{@id}-tz"}
+          name={@timezone.name}
+          class="m-2 rounded-md border border-undertone-100 bg-base-200 px-2 py-1.5 text-sm"
+        >
+          {Phoenix.HTML.Form.options_for_select(TzExtra.time_zone_ids(), @timezone.value)}
+        </select>
+      </.panel>
+      <.panel
+        id={"#{@id}-calendar-select"}
+        target={"##{@id}-inputs"}
+        config={
+          ExFloatingUI.dropdown()
+          |> Map.put(:alignment, :start)
+          |> ExFloatingUI.update_middleware(:offset, %{main_axis: 5})
+        }
+        triggers={[
+          %ExFloatingUI.Trigger{trigger: "##{@id}-inputs", events: [clickaway: :hide]},
+          %ExFloatingUI.Trigger{
+            trigger: "##{@date_field.id}-input",
+            events: [click: :show, focus: :show]
+          }
+          | (@end_date_field &&
+               [
+                 %ExFloatingUI.Trigger{
+                   trigger: "##{@end_date_field.id}-input",
+                   events: [click: :show, focus: :show]
+                 }
+               ]) ||
+              []
+        ]}
+        button_id={"#{@id}-show-calendar"}
+        root_class="flex items-center rounded-r-lg bg-base-200 border-y border-r border-undertone-100"
+      >
+        <:button>
+          <button
+            type="button"
+            id={"#{@id}-show-calendar"}
+            class="ring-none cursor-pointer px-2 text-base-content outline-none"
+            aria-expanded="false"
+            aria-haspopup="true"
+          >
+            <span class="hero-calendar size-5" />
+          </button>
+        </:button>
+        <div class="grid cursor-default grid-cols-[repeat(2,max-content)] grid-rows-[fit-content(0)] overflow-hidden select-none">
+          <div
+            id={"#{@id}-date-select"}
+            class="rounded-l-lg border border-undertone-100 only:rounded-lg"
+          >
+            <div class="flex">
+              <div class="relative grid grid-cols-7 gap-1 p-2">
+                <div class="flex aspect-square items-center justify-center">
+                  <button
+                    type="button"
+                    class="size-full cursor-pointer rounded-full enabled:hover:opacity-50 enabled:active:opacity-30 disabled:cursor-not-allowed disabled:opacity-30"
+                    disabled={@min_date && not Date.before?(@min_date, @month_start)}
+                    phx-click="prev_month"
+                    phx-target={@myself}
+                  >
+                    <span class="hero-chevron-left size-4" />
+                  </button>
+                </div>
+                <%!-- Groups the header and its panel so a click outside both closes the panel. --%>
+                <div class="contents" phx-click-away={JS.hide(to: "##{@id}-month-year-panel")}>
                   <div
-                    :for={day <- @days}
-                    :key={day}
+                    id={"#{@id}-month-year-panel"}
+                    class="absolute inset-x-2 top-12 bottom-2 z-10 hidden grid-cols-[3fr_2fr] gap-1 rounded-lg border border-undertone-200 bg-base-200 p-1 shadow-lg"
+                  >
+                    <div class="overflow-y-auto" data-scroll-to-current>
+                      <button
+                        :for={month <- 1..12}
+                        type="button"
+                        class={[
+                          "block w-full cursor-pointer rounded px-2 py-1 text-left text-sm",
+                          "enabled:hover:bg-base-300 disabled:cursor-not-allowed disabled:text-base-content/30",
+                          month == @current_date.month && "bg-primary-400! text-white"
+                        ]}
+                        aria-current={month == @current_date.month && "true"}
+                        disabled={
+                          month_out_of_range?(@current_date.year, month, @min_date, @max_date)
+                        }
+                        phx-click={
+                          JS.push("goto_month",
+                            value: %{year: @current_date.year, month: month},
+                            target: @myself
+                          )
+                          |> JS.hide(to: "##{@id}-month-year-panel")
+                        }
+                      >
+                        {month_name(month)}
+                      </button>
+                    </div>
+                    <div class="overflow-y-auto" data-scroll-to-current>
+                      <button
+                        :for={year <- year_options(@min_date, @max_date, @today)}
+                        type="button"
+                        class={[
+                          "block w-full cursor-pointer rounded px-2 py-1 text-left text-sm enabled:hover:bg-base-300",
+                          year == @current_date.year && "bg-primary-400! text-white"
+                        ]}
+                        aria-current={year == @current_date.year && "true"}
+                        phx-click="goto_month"
+                        phx-value-year={year}
+                        phx-value-month={@current_date.month}
+                        phx-target={@myself}
+                      >
+                        {year}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="col-span-5 flex cursor-pointer items-center justify-center gap-1 rounded-md hover:bg-base-300"
+                    aria-controls={"#{@id}-month-year-panel"}
+                    phx-click={
+                      JS.toggle(to: "##{@id}-month-year-panel", display: "grid")
+                      |> JS.dispatch("calendar:scroll-to-current", to: "##{@id}-month-year-panel")
+                    }
+                  >
+                    {@format_month_year.(@current_date)}
+                    <span class="hero-chevron-down size-4" />
+                  </button>
+                </div>
+                <div class="flex aspect-square items-center justify-center">
+                  <button
+                    type="button"
+                    class="size-full cursor-pointer rounded-full enabled:hover:opacity-50 enabled:active:opacity-30 disabled:cursor-not-allowed disabled:opacity-30"
+                    disabled={@max_date && not Date.after?(@max_date, @month_end)}
+                    phx-click="next_month"
+                    phx-target={@myself}
+                  >
+                    <span class="hero-chevron-right size-4" />
+                  </button>
+                </div>
+                <div
+                  :for={week_day <- @week_days}
+                  class="flex aspect-square items-center justify-center bg-inherit text-sm font-bold"
+                >
+                  {@format_week_day.(week_day)}
+                </div>
+                <div class="col-span-7 row-span-5">
+                  <div
+                    id={"#{@id}-day-grid"}
                     class={[
-                      "aspect-square flex items-center justify-center",
-                      class(:cell, @style, @cell_class, %{
-                        day: day,
-                        month_start: @month_start,
-                        month_end: @month_end
-                      })
+                      "grid grid-cols-7 overflow-hidden",
+                      "rounded-lg border border-undertone-200 bg-base-200",
+                      "[&>*:not(:nth-last-child(-n+7))]:border-b [&>*:not(:nth-last-child(-n+7))]:border-b-undertone-200",
+                      "[&>*:not(:nth-child(7n))]:border-r [&>*:not(:nth-child(7n))]:border-r-undertone-200"
                     ]}
+                    data-day-grid
+                    data-editing={@editing}
+                    data-anchor-offscreen={
+                      anchor_offscreen(
+                        preview_anchor(
+                          @end_date_field,
+                          @editing,
+                          @selected_start_date,
+                          @selected_end_date
+                        ),
+                        @calendar_start,
+                        @calendar_end
+                      )
+                    }
                   >
                     <button
+                      :for={day <- @days}
+                      :key={day}
                       class={[
-                        "aspect-square cursor-pointer size-full",
-                        class(:cell_padding, @style, @cell_padding),
-                        selection_padding(day, @selected_start_date, @selected_end_date)
+                        "group relative aspect-square size-10 cursor-pointer text-sm disabled:cursor-not-allowed",
+                        "enabled:hover:bg-base-300 enabled:active:opacity-50",
+                        selection_classes(day, @selected_start_date, @selected_end_date)
                       ]}
                       type="button"
                       value={day}
                       tabindex="-1"
+                      disabled={out_of_range?(day, @min_date, @max_date)}
                       phx-click="select_date"
                       phx-target={@myself}
+                      data-anchor={
+                        day ==
+                          preview_anchor(
+                            @end_date_field,
+                            @editing,
+                            @selected_start_date,
+                            @selected_end_date
+                          )
+                      }
                     >
                       <div class={[
-                        "aspect-square size-full flex justify-center items-center",
-                        @selection_padding,
-                        selection_class(day, @selected_start_date, @selected_end_date)
+                        "pointer-events-none absolute inset-x-0 inset-y-2 in-data-previewing:opacity-50",
+                        "group-[.first-date]:left-1/2 group-[.last-date]:right-1/2",
+                        "group-[.date-in-range]:bg-primary-400/30"
+                      ]} />
+                      <div class={[
+                        "pointer-events-none absolute inset-1 hidden rounded-full bg-primary-400",
+                        "group-[.date-preview]:opacity-50 group-[.first-date]:block group-[.last-date]:block"
+                      ]} />
+                      <div
+                        :if={day == @today}
+                        data-today-ping
+                        class="pointer-events-none absolute inset-1 rounded-full border-2 border-base-content/60 opacity-0"
+                      />
+                      <div class={[
+                        "pointer-events-none absolute top-1/2 left-1/2 -translate-1/2",
+                        "group-disabled:text-base-content/20 group-[.first-date]:text-white group-[.last-date]:text-white",
+                        (Date.before?(day, @month_start) || Date.after?(day, @month_end)) &&
+                          "text-base-content/50"
                       ]}>
                         {@format_day.(day)}
                       </div>
                     </button>
                   </div>
                 </div>
-              </div>
-              <div class="col-span-7 pt-1">
-                <div class={class(:actions_container, @style, @actions_container_class)}>
-                  <button
-                    type="button"
-                    class={class(:action_today, @style, @action_today_class)}
-                    phx-click="goto_today"
-                    phx-target={@myself}
-                  >
-                    {gettext("Today")}
-                  </button>
-                  <button
-                    type="button"
-                    class={class(:action_clear, @style, @action_clear_class)}
-                    phx-click="clear"
-                    phx-target={@myself}
-                  >
-                    {gettext("Clear")}
-                  </button>
-                  <button
-                    :if={@type == DateTime}
-                    type="button"
-                    class={class(:action_hide_time, @style, @action_hide_time_class)}
-                    phx-click={JS.toggle(to: "##{@id}-time-select", display: "grid")}
-                    phx-target={@myself}
-                  >
-                    <span class="hero-clock size-6 align-text-top" />
-                  </button>
+                <div class="col-span-7 pt-1">
+                  <div class="grid grid-flow-col-dense grid-cols-[1fr_1fr_min-content] grid-rows-1 gap-1 px-3">
+                    <button
+                      type="button"
+                      class={[
+                        "size-full shrink cursor-pointer font-semibold text-white!",
+                        "rounded-sm bg-primary-400 hover:opacity-70 active:opacity-50 dark:bg-primary-500",
+                        "border border-transparent"
+                      ]}
+                      phx-click="goto_today"
+                      phx-target={@myself}
+                    >
+                      {gettext("Go to Today")}
+                    </button>
+                    <button
+                      type="button"
+                      class={[
+                        "size-full cursor-pointer font-semibold",
+                        "rounded-sm bg-base-content/10 hover:opacity-70 active:opacity-50",
+                        "border border-undertone-100"
+                      ]}
+                      phx-click="clear"
+                      phx-target={@myself}
+                    >
+                      {gettext("Clear")}
+                    </button>
+                    <button
+                      :if={@type == DateTime}
+                      type="button"
+                      class={[
+                        "aspect-square size-full cursor-pointer font-semibold",
+                        "rounded-sm bg-base-content/10 hover:opacity-70 active:opacity-50",
+                        "border border-undertone-100"
+                      ]}
+                      phx-click={
+                        JS.toggle(to: "##{@id}-time-select", display: "flex")
+                        |> JS.toggle_class("rounded-l-lg only:rounded-lg rounded-lg",
+                          to: "##{@id}-date-select"
+                        )
+                      }
+                      phx-target={@myself}
+                    >
+                      <span class="hero-clock size-5 align-text-top text-base-content/60" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        <!-- Time Picker(s) -->
-        <%= if @type == DateTime do %>
-          <div
-            id={"#{@id}-time-select"}
-            class={class(:time_picker_container, @style, @time_picker_container_class)}
-          >
-            <.time_picker
-              time_class={class(:time, @style, @time_class)}
-              field={:date_field}
-              selected={@selected_start_time}
-              hour_format={@hour_format}
-              military_time?={@military_time?}
-              myself={@myself}
-            />
-            <%= if not is_nil(@end_date_field) do %>
-              <div class={class(:time_to, @style, @time_to_class)}>{gettext("to")}</div>
+          <%= if @type == DateTime do %>
+            <div
+              id={"#{@id}-time-select"}
+              class="flex flex-col items-center justify-center rounded-r-lg border-y border-r border-undertone-100 pr-2.5"
+            >
               <.time_picker
-                time_class={class(:time, @style, @time_class)}
-                field={:end_date_field}
-                selected={@selected_end_time}
+                field={:date_field}
+                selected={@selected_start_time}
                 hour_format={@hour_format}
                 military_time?={@military_time?}
+                seconds?={@seconds?}
                 myself={@myself}
               />
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-    </ExFloatingUI.dropdown>
+              <%= if not is_nil(@end_date_field) do %>
+                <div class="opacity-50">{gettext("to")}</div>
+                <.time_picker
+                  field={:end_date_field}
+                  selected={@selected_end_time}
+                  hour_format={@hour_format}
+                  military_time?={@military_time?}
+                  seconds?={@seconds?}
+                  myself={@myself}
+                />
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </.panel>
+    </div>
   </div>
 </div>

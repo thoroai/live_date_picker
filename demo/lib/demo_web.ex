@@ -83,6 +83,7 @@ defmodule DemoWeb do
       use Gettext, backend: DemoWeb.Gettext
 
       import DemoWeb.CoreComponents
+      import DemoWeb.DemoComponents
 
       # HTML escaping functionality
       import Phoenix.HTML

@@ -2,6 +2,7 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
+@import "../../../assets/css/live_date_picker.css";
 @source "../css";
 @source "../js";
 @source "../../lib/demo_web";
@@ -107,4 +108,16 @@
   display: contents;
 }
 
-/* This file is for your main application CSS */
+/* The picker's theme tokens that daisyUI does not define, mapped onto the daisyUI theme. daisyUI already supplies
+   base-100, base-200, base-300 and base-content. Plain variables rather than @theme, so Tailwind (and the class
+   formatter) keeps the picker's defaults and does not read base-content/20 as undertone-100. */
+:root {
+  --color-undertone-100: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  --color-undertone-200: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  --color-overtone: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  --color-primary-400: color-mix(in oklab, var(--color-primary) 85%, white);
+  --color-primary-500: var(--color-primary);
+  --color-link: var(--color-primary);
+  --color-danger: var(--color-error);
+  --color-error-500: var(--color-error);
+}

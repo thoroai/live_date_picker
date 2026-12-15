@@ -4,8 +4,8 @@ defmodule LiveDatePicker.MixProject do
   def project do
     [
       app: :live_date_picker,
-      version: "0.1.0",
-      elixir: "~> 1.15",
+      version: "0.2.0",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       dialyzer: [
@@ -56,19 +56,18 @@ defmodule LiveDatePicker.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
       {:lazy_html, ">= 0.1.0", only: :test},
+      {:floki, ">= 0.30.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
-      {:jason, "~> 1.2"},
-      {:ex_floating_ui, git: "git@github.com:thoroai/ex_floating_ui.git", branch: "master"},
-
-      # Cldr
-      {:ex_cldr, "~> 2.37", optional: true},
-      {:ex_cldr_dates_times, "~> 2.0", optional: true},
+      {:tailwind, "~> 0.4", runtime: false},
+      {:ex_floating_ui, github: "thoroai/ex_floating_ui", tag: "v0.2.0"},
+      {:localize, "~> 0.50"},
+      {:tz_extra, "~> 0.45"},
 
       # Style & Linting
       {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev], runtime: false},
       {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:canonical_tailwind, "~> 0.3.5", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
       {:gettext, ">= 0.0.0"},
@@ -90,6 +89,7 @@ defmodule LiveDatePicker.MixProject do
     ~w"""
     priv
     lib
+    assets/css
     mix.exs
     package.json
     """
@@ -109,10 +109,10 @@ defmodule LiveDatePicker.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "setup.project": ["setup", "cmd --cd demo mix setup"],
-      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
+      demo: &demo/1,
+      "assets.setup": ["esbuild.install --if-missing"],
       "assets.build": [
         "compile",
-        "tailwind live_date_picker --minify",
         "esbuild module",
         "esbuild cdn",
         "esbuild cdn_min",
@@ -120,5 +120,24 @@ defmodule LiveDatePicker.MixProject do
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  # `mix cmd` starts its program in a new session, so the terminal's Ctrl-C never reaches the demo server. The server is
+  # stopped instead when this VM exits and closes the program's stdin.
+  defp demo(_args) do
+    Mix.Task.run("cmd", [
+      "--cd",
+      "demo",
+      "sh",
+      "-c",
+      """
+      exec 3<&0
+      mix deps.get || exit
+      mix phx.server 3<&- &
+      server=$!
+      { cat <&3; kill $server; } >/dev/null 2>&1 &
+      wait $server
+      """
+    ])
   end
 end

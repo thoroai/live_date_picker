@@ -1,0 +1,48 @@
+version: 2
+
+updates:
+  - package-ecosystem: mix
+    directories:
+      - "/"
+      - "/demo"
+    schedule:
+      interval: daily
+    assignees:
+      - jhosteny
+      - atcherry
+      - itamm15
+      - olafbado
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: npm
+    directory: "/assets"
+    schedule:
+      interval: daily
+    assignees:
+      - jhosteny
+      - atcherry
+      - itamm15
+      - olafbado
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: daily
+    assignees:
+      - jhosteny
+      - atcherry
+      - itamm15
+      - olafbado
+    cooldown:
+      default-days: 14
+    groups:
+      github-actions:
+        patterns:
+          - "*"

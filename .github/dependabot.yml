@@ -6,7 +6,7 @@ updates:
       - "/"
       - "/demo"
     schedule:
-      interval: daily
+      interval: weekly
     assignees:
       - jhosteny
       - atcherry
@@ -14,11 +14,16 @@ updates:
       - olafbado
     cooldown:
       default-days: 3
+    groups:
+      mix:
+        patterns:
+          - "*"
+        group-by: dependency-name
 
   - package-ecosystem: npm
     directory: "/assets"
     schedule:
-      interval: daily
+      interval: weekly
     assignees:
       - jhosteny
       - atcherry
@@ -34,7 +39,7 @@ updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: daily
+      interval: weekly
     assignees:
       - jhosteny
       - atcherry

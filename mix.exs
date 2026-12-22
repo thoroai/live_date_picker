@@ -59,7 +59,7 @@ defmodule LiveDatePicker.MixProject do
       {:floki, ">= 0.30.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.4", runtime: false},
-      {:ex_floating_ui, github: "thoroai/ex_floating_ui", tag: "v0.2.0"},
+      {:ex_floating_ui, github: "thoroai/ex_floating_ui", tag: "v0.2.1"},
       {:localize, "~> 1.12"},
       {:tz_extra, "~> 0.45"},
 

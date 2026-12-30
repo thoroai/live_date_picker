@@ -224,7 +224,7 @@ defmodule LiveDatePickerTest do
   # ── CLDR calendar display ────────────────────────────────────────────────────
   #
   # The three calendar formatting functions default to CLDR-formatted strings:
-  #   format_month_year → Localize.Date.to_string!(date, format: "MMMM YYYY") → "January 2024"
+  #   format_month_year → Localize.Date.to_string!(date, format: "MMMM yyyy") → "January 2024"
   #   format_week_day   → Localize.Date.to_string!(date, format: "E")          → "Sun", "Mon", …
   #   format_day        → Localize.Date.to_string!(date, format: "dd")         → "01", "31"
   #
@@ -245,6 +245,19 @@ defmodule LiveDatePickerTest do
         })
 
       assert html =~ "January 2024"
+    end
+
+    test "calendar header uses the calendar year at a week-year boundary" do
+      html =
+        render_component(&LiveDatePicker.date_picker/1, %{
+          id: "test-picker",
+          type: Date,
+          current_date: ~D[2026-12-29],
+          date_field: form_field(:date, nil)
+        })
+
+      assert html =~ "December 2026"
+      refute html =~ "December 2027"
     end
 
     test "weekday column headers show CLDR abbreviated names" do

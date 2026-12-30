@@ -258,7 +258,7 @@ defmodule LiveDatePicker do
   defp local_today(%FormField{value: timezone}), do: local_today(timezone)
   defp local_today(timezone), do: timezone |> DateTime.now!() |> DateTime.to_date()
 
-  defp format_month_year(%Date{} = date), do: Localize.Date.to_string!(date, format: "MMMM YYYY")
+  defp format_month_year(%Date{} = date), do: Localize.Date.to_string!(date, format: "MMMM yyyy")
   defp format_week_day(%Date{} = date), do: Localize.Date.to_string!(date, format: "E")
   defp format_day(%Date{} = date), do: Localize.Date.to_string!(date, format: "dd")
 
